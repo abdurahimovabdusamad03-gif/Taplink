@@ -23,7 +23,7 @@
  --sh:0 10px 40px rgba(0,0,0,.45);--warnbg:rgba(255,69,58,.18);--warnink:#ffb4ab;--arrbg:rgba(255,200,61,.16)}
 .lite{--blur:none;--glass:var(--glass2)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b1310;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:var(--appH,100%);overflow:hidden;background:#0b1310;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 .hide{display:none!important}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 button,.btn{font:inherit;min-height:48px;min-width:48px;border-radius:16px;border:0;background:var(--soft);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;text-decoration:none;transition:transform .12s,filter .12s,background .2s;user-select:none;-webkit-user-select:none}
@@ -61,7 +61,17 @@ textarea{min-height:84px;resize:vertical}
 .pad button.ok{background:linear-gradient(180deg,#ffd75e,#f5a800);color:#2a1d00;border:0}
 #pin{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 /* ---------- map app ---------- */
-#app{position:fixed;inset:0}
+#app{position:fixed;top:0;left:0;right:0;height:var(--appH,100%)}
+#map.rot{transition:transform .9s linear;will-change:transform}
+#app.nav #sheet:not(.full){padding:4px 12px 12px}
+#app.nav #sheet:not(.full) .cnt{display:none}
+#app.nav #sheet:not(.full) .tg{grid-template-columns:46px minmax(0,1fr) auto;gap:10px;padding:0 2px}
+#app.nav #sheet:not(.full) .dot{width:46px;height:46px;font-size:15px}
+#app.nav #sheet:not(.full) .tk{font-size:21px}
+#app.nav #sheet:not(.full) .acts{margin-top:8px}
+#app.nav #sheet:not(.full) .go,#app.nav #sheet:not(.full) .ok{min-height:52px;font-size:17px}
+#app.nav #bSet{display:none}
+#bCtr.ov{background:var(--blue);color:#fff}
 #map{position:absolute;inset:0;background:#e5ebe8}
 .leaflet-tile-pane{filter:saturate(.82) brightness(1.03) contrast(.97)}
 .night #map{background:#151c19}
@@ -522,7 +532,7 @@ const meIcon=h=>L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],html
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([D.T[0].lat,D.T[0].lon],13);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
- map.on('dragstart',()=>{follow=false});
+ map.on('dragstart',()=>{follow=false});map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
  camLayer=L.layerGroup().addTo(map);
  map.getContainer().addEventListener('click',e=>{const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
  map.fitBounds(L.latLngBounds(D.T.map(t=>[t.lat,t.lon]).concat([[D.fin.lat,D.fin.lon]])).pad(.05))}
@@ -581,10 +591,10 @@ async function routeTo(tg){
   const steps=r.legs[0].steps.map(s=>{const l={lat:s.maneuver.location[1],lon:s.maneuver.location[0]};let bi=0,bd=1e12;g.forEach((p,i)=>{const d=geo(p,l);if(d<bd){bd=d;bi=i}});return{...s,gi:bi}});
   nav={tg,g,cum,steps,total:r.distance,dur:r.duration};
   if(routeL)routeL.remove();const ll=g.map(p=>[p.lat,p.lon]);routeL=L.layerGroup([L.polyline(ll,{color:'#ffffff',weight:12,opacity:.95}),L.polyline(ll,{color:'#0a84ff',weight:7,opacity:1})]).addTo(map);
-  $('warn').classList.add('hide');offCount=0;if(follow)map.setView([pos.lat,pos.lon],17)}
+  $('warn').classList.add('hide');offCount=0;if(rotOn)navView(false);else if(follow&&!ovw)map.setView([pos.lat,pos.lon],17)}
  catch(e){if(mode!=='nav')return;nav={tg,g:null,fail:true};if(routeL){routeL.remove();routeL=null}
   $('warn').textContent="Yo'l olinmadi (internet yo'qmi?). Strelka manzil tomonni ko'rsatadi, qayta urinyapman…";$('warn').classList.remove('hide')}
- updateNav()}
+ updateNav();if(rotOn)navView(false)}
 function project(){
  const g=nav.g;let best={d:1e12,i:0,t:0};const k=Math.cos(rad(pos.lat))*111320,m=110540;
  for(let i=0;i<g.length-1;i++){const ax=(g[i].lon-pos.lon)*k,ay=(g[i].lat-pos.lat)*m,bx=(g[i+1].lon-pos.lon)*k,by=(g[i+1].lat-pos.lat)*m;
@@ -601,7 +611,7 @@ function updateNav(){
  const left=Math.max(0,nav.total-p.along);
  const s=nav.steps.find(s=>nav.cum[s.gi]>p.along+8)||nav.steps[nav.steps.length-1];
  const toTurn=Math.max(0,nav.cum[s.gi]-p.along);
- $('barr').innerHTML=arrowSVG(s);showBan(fmt(toTurn),instr(s),(s.name?s.name+' · ':'')+'qoldi '+fmt(left));
+ $('barr').innerHTML=arrowSVG(s);const eta=nav.total>0?Math.max(1,Math.round(nav.dur*left/nav.total/60)):0;showBan(fmt(toTurn),instr(s),(s.name?s.name+' · ':'')+'qoldi '+fmt(left)+(eta?' · ~'+eta+' daq':''));
  if(D.voice){const key=s.gi+'|'+(toTurn<60?'n':'m');if(key!==lastSpoken&&(toTurn<60||(toTurn<400&&toTurn>250))){lastSpoken=key;say((toTurn>=60?fmt(toTurn)+' dan keyin, ':'')+instr(s))}}}
 function showBan(d,t,s){$('ban').classList.remove('hide');$('app').classList.add('nav');$('bd').textContent=d;$('bt').textContent=t;$('bs').textContent=s}
 let voices=[];try{speechSynthesis.onvoiceschanged=()=>{voices=speechSynthesis.getVoices()}}catch(e){}
@@ -705,14 +715,31 @@ function report(){const d=new Date(),day=today();const L=[`Hisobot ${String(d.ge
  return L.join('\n')}
 $('sCopy').addEventListener('click',async()=>{const txt=report();try{await navigator.clipboard.writeText(txt);toast('Nusxalandi. Telegramga joylang.')}catch(e){const ta=$('repTa');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();toast("Matnni belgilab, 'Copy' ni bosing")}});
 let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
-function startNav(){mode='nav';follow=true;keepAwake();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
+let rotOn=false,rotA=0,navZ=17,ovw=false,mvA=null;
+function mapBox(on){const el=$('map');if(on){const W=$('app').clientWidth,H=$('app').clientHeight,d=Math.ceil(Math.hypot(W,H))+4;
+  Object.assign(el.style,{width:d+'px',height:d+'px',left:Math.round((W-d)/2)+'px',top:Math.round((H-d)/2)+'px',right:'auto',bottom:'auto'})}
+ else{el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';rotA=0}
+ el.classList.toggle('rot',on);map.invalidateSize({pan:false})}
+function enterRot(){if(!map)return;$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;mapBox(true);map.dragging.disable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom='center'}navView(false)}
+function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);map.dragging.enable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom=true;map.setView(c,map.getZoom(),{animate:false})}
+function navHead(){if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
+function navView(anim){if(!rotOn||!pos||!map)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;$('map').style.transform=`rotate(${rotA}deg)`}
+ const W=$('app').clientWidth,H=$('app').clientHeight,sh=$('sheet').getBoundingClientRect(),bn=$('ban').classList.contains('hide')?null:$('ban').getBoundingClientRect(),top=bn?bn.bottom:0;
+ let x=W/2,y;if(sh.height>H*.8){x=(sh.right+W)/2;y=top+(H-top)*.7}else y=top+(Math.max(sh.top,top+100)-top)*.75;
+ const sx=x-W/2,sy=y-H/2,a=-rotA*Math.PI/180,cx=sx*Math.cos(a)-sy*Math.sin(a),cy=sx*Math.sin(a)+sy*Math.cos(a);
+ const z=navZ,cp=map.project([pos.lat,pos.lon],z).subtract(L.point(cx,cy));map.setView(map.unproject(cp,z),z,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
+ const el=meM&&meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${-rotA}deg)`}
+function startNav(){mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
  if(!pos){toast('GPS kutilmoqda…');refresh();return}
- if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
+ if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';exitRot();ovw=false;$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
  routeTo(tg);refresh()}
-function stopNav(keep){mode='idle';$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
+function stopNav(keep){mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
 $('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);startNav()});
 $('bOk').addEventListener('click',()=>{unlockAudio();const tg=target();if(tg.t)collect(tg.t,false)});
-$('bCtr').addEventListener('click',()=>{follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
+$('bCtr').addEventListener('click',()=>{if(mode==='nav'){if(rotOn){exitRot();ovw=true;follow=false;$('bCtr').classList.add('ov');
+  if(routeL){const b=L.latLngBounds([]);routeL.eachLayer(l=>b.extend(l.getBounds()));if(pos)b.extend([pos.lat,pos.lon]);map.fitBounds(b.pad(.15))}toast("Umumiy ko'rinish. Navigatsiyaga qaytish: ko'k tugma")}
+  else{ovw=false;follow=true;enterRot()}return}
+ follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
 $('bSet').addEventListener('click',()=>{$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
@@ -744,15 +771,18 @@ function lockNow(){if(mode==='nav')stopNav();KEY=null;D=null;A=null;CK=null;TOK=
 
 /* ---------- GPS ---------- */
 let watch=null,lastUI=0;
-function onPos(p){const c=p.coords;const h=(c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>1)?c.heading:(pos&&pos.head);
+function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.heading>=0&&(c.speed||0)>1)?c.heading:(pos&&pos.head);
+ const here={lat:c.latitude,lon:c.longitude};if(!mvA)mvA=here;else if(geo(mvA,here)>12&&c.accuracy<40){if(h==null||!((c.speed||0)>1))h=bearing(mvA,here);mvA=here}
  pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,head:h??null,spd:c.speed||0};
  if(!D||!map)return;
  $('gps').textContent='GPS ±'+Math.round(c.accuracy)+' m';
  if(!meM){accC=L.circle([pos.lat,pos.lon],{radius:c.accuracy,weight:1,color:'#1e88e5',fillOpacity:.1,interactive:false}).addTo(map);meM=L.marker([pos.lat,pos.lon],{icon:meIcon(pos.head),interactive:false,zIndexOffset:1000}).addTo(map);if(follow)map.setView([pos.lat,pos.lon],15)}
- else{meM.setLatLng([pos.lat,pos.lon]);accC.setLatLng([pos.lat,pos.lon]).setRadius(c.accuracy);const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${pos.head||0}deg)`}
- if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
+ else{meM.setLatLng([pos.lat,pos.lon]);accC.setLatLng([pos.lat,pos.lon]).setRadius(c.accuracy);}
+ checkArrival();updateNav();
+ if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
+ {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn?-rotA:pos.head)||0}deg)`}
  if(!D.plan&&!planning)makePlan(true);
- checkArrival();updateNav();checkCams();
+ checkCams();
  const now=Date.now();if(now-lastUI>3000){lastUI=now;refresh()}
  if(mode==='nav'&&nav&&nav.tg){const tg=target();if(tg.lat!==nav.tg.lat||tg.lon!==nav.tg.lon)startNav()}}
 function startGPS(){if(watch!==null)return;if(!navigator.geolocation){$('gps').textContent="GPS yo'q";return}
@@ -764,7 +794,9 @@ function start(){
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();if(A)sync()}
-let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(map)map.invalidateSize()},150)});
+function fixH(){let h=innerHeight;if(navigator.standalone){const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);h=Math.max(h,innerWidth>innerHeight?a:b)}document.documentElement.style.setProperty('--appH',h+'px')}
+fixH();addEventListener('orientationchange',()=>setTimeout(fixH,300));document.addEventListener('focusout',()=>setTimeout(()=>{window.scrollTo(0,0);fixH()},100));
+let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{fixH();if(!map)return;if(rotOn){mapBox(true);navView(false)}else map.invalidateSize()},150)});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 show(vault()?'lock':'setup');
 }
