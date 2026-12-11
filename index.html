@@ -104,6 +104,7 @@ textarea{min-height:84px;resize:vertical}
 .ok{background:linear-gradient(180deg,#ffd75e,#f5a800);color:#2a1d00;min-height:60px;font-size:18px;border-radius:20px;box-shadow:0 8px 22px rgba(245,168,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px}
 .tools .btn,.tools button{min-height:46px;font-size:15px;border-radius:15px;background:var(--soft)}
+#bTms{color:#6e4cf5}.night #bTms{color:#b9a6ff}
 .tools .call{background:rgba(10,132,255,.14);color:var(--blue)}
 #bIss{color:#d14d00}.night #bIss{color:#ffb070}
 .arr{background:var(--arrbg);border:1px solid rgba(245,168,0,.45);border-radius:18px;padding:11px 13px;margin-bottom:10px;font-weight:600}
@@ -184,6 +185,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <symbol id="ic-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="ic-warn" viewBox="0 0 24 24"><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.5h.01"/></symbol>
 <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M5.5 3.5h3.2l1.8 4.6-2.3 1.5a11.5 11.5 0 0 0 6.2 6.2l1.5-2.3 4.6 1.8v3.2a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2z"/></symbol>
+<symbol id="ic-tms" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="12" rx="2"/><path d="M8 20h8M12 16v4M7.5 12l2.5-3 2.5 2 4-4"/></symbol>
 <symbol id="ic-map" viewBox="0 0 24 24"><path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
 <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/></symbol>
 <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
@@ -255,7 +257,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <div class="tg" id="tgRow"><div class="dot" id="tdot"></div><div><div class="tk" id="tk"></div><div class="ti" id="ti"></div></div><svg class="i"><use href="#ic-chev"/></svg></div>
  <div class="nk hide" id="nk"></div>
  <div class="acts"><button class="go" id="bGo"></button><button class="ok" id="bOk"><svg class="i"><use href="#ic-ok"/></svg>Olindi</button></div>
- <div class="tools"><button id="bIss"><svg class="i"><use href="#ic-warn"/></svg>Muammo</button><a class="btn call hide" id="bCall" href="#"><svg class="i"><use href="#ic-phone"/></svg>Qo'ng'iroq</a><a class="btn" id="bYa" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#ic-map"/></svg>Yandex</a></div>
+ <div class="tools"><button id="bIss"><svg class="i"><use href="#ic-warn"/></svg>Muammo</button><a class="btn call hide" id="bCall" href="#"><svg class="i"><use href="#ic-phone"/></svg>Qo'ng'iroq</a><a class="btn" id="bYa" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#ic-map"/></svg>Yandex</a><button id="bTms"><svg class="i"><use href="#ic-tms"/></svg>TMS</button></div>
 </div>
 
 <div class="panel hide" id="pList"><div class="ph"><b>Terminallar</b><button id="cList">Tayyor</button></div><div class="pb">
@@ -267,6 +269,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <div class="panel hide" id="pEdit"><div class="ph"><b id="eTitle">Terminal</b><button id="cEdit">Bekor</button></div><div class="pb"><form class="form" id="fEdit">
  <div class="two"><label>Ochilish vaqti<input type="time" id="eOpen"></label><label>Yopilish vaqti<input type="time" id="eClose"></label></div>
  <label>Do'kon telefoni<input type="tel" id="ePhone" placeholder="+998 90 123 45 67" autocomplete="off"></label>
+ <label>TMS dagi terminal ID (bo'sh bo'lsa kalit raqami ishlatiladi)<input id="eTms" inputmode="numeric" autocomplete="off" placeholder="masalan 123456"></label>
  <label>Izoh (qayerda turadi, kimga aytish kerak…)<textarea id="eNote"></textarea></label>
  <button type="submit" class="pri">Saqlash</button>
  <p class="sm">Vaqt bo'sh qolsa, do'kon doim ochiq deb hisoblanadi.</p>
@@ -649,11 +652,11 @@ const yaLink=p=>`https://yandex.ru/maps/?rtext=~${p.lat}%2C${p.lon}&rtt=auto`;
 function refresh(){
  if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'');$('pg').style.width=(n/tot*100)+'%';
  const q=queue(),tg=target();$('bYa').href=yaLink(tg);
- if(tg.fin){$('tdot').style.background='#10201a';$('tdot').style.color='#fff';$('tdot').textContent='₸';$('tk').textContent='Pul topshirish';$('ti').textContent='Hamma terminallar tugadi'+(pos?' · '+fmt(geo(pos,tg)):'');$('bOk').classList.add('hide');$('bIss').classList.add('hide');$('bCall').classList.add('hide');$('nk').classList.add('hide')}
+ if(tg.fin){$('tdot').style.background='#10201a';$('tdot').style.color='#fff';$('tdot').textContent='₸';$('tk').textContent='Pul topshirish';$('ti').textContent='Hamma terminallar tugadi'+(pos?' · '+fmt(geo(pos,tg)):'');$('bOk').classList.add('hide');$('bIss').classList.add('hide');$('bTms').classList.add('hide');$('bCall').classList.add('hide');$('nk').classList.add('hide')}
  else{const t=tg.t,os=openState(t),ph=phoneOf(t),nt=info(t).note;$('tdot').style.background=col(t.c)[0];$('tdot').style.color='#111';$('tdot').textContent=n+1;
   $('tk').innerHTML=`Kalit ${esc(t.k)}${t.t?` <small>· ${esc(t.t)}</small>`:''}`;
   $('ti').innerHTML=esc(col(t.c)[1])+' rangli'+(pos?' · '+fmt(geo(pos,t)):'')+(os.open?'':` · <span class="closed">yopiq, ${esc(os.opens)} da ochiladi</span>`)+(nt?'<br>'+esc(nt):'');
-  $('bOk').classList.remove('hide');$('bIss').classList.remove('hide');
+  $('bOk').classList.remove('hide');$('bIss').classList.remove('hide');$('bTms').classList.remove('hide');
   if(ph){$('bCall').href='tel:'+ph;$('bCall').classList.remove('hide')}else $('bCall').classList.add('hide');
   const nx=q.slice(1,4);if(nx.length){$('nk').innerHTML='<em>Keyin:</em> '+nx.map(x=>`<span><i class="sw" style="background:${col(x.c)[0]}"></i>${esc(x.k)}</span>`).join(' <em>→</em> ');$('nk').classList.remove('hide')}else $('nk').classList.add('hide')}
  $('bGo').innerHTML=mode==='nav'?'<svg class="i"><use href="#ic-stop"/></svg>To\'xtatish':'<svg class="i"><use href="#ic-go"/></svg>Ketdik';$('bGo').classList.toggle('stop',mode==='nav');
@@ -671,14 +674,18 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'
  else{D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');if(mode==='nav'){qCache=null;startNav()}}
  arrived=null;qCache=null;persist();refresh();renderList()});
 let editId=null;
-function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('pEdit').classList.remove('hide')}
-$('fEdit').addEventListener('submit',e=>{e.preventDefault();const v={open:$('eOpen').value,close:$('eClose').value,phone:$('ePhone').value.trim(),note:$('eNote').value.trim()};
+function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('eTms').value=i.tms||'';$('pEdit').classList.remove('hide')}
+$('fEdit').addEventListener('submit',e=>{e.preventDefault();const v={open:$('eOpen').value,close:$('eClose').value,phone:$('ePhone').value.trim(),note:$('eNote').value.trim(),tms:$('eTms').value.trim()};if(!v.tms)delete v.tms;
  if(v.phone&&!/^[+\d\s()-]{5,}$/.test(v.phone)){toast("Telefon raqami noto'g'ri");return}
- if(!v.open&&!v.close&&!v.phone&&!v.note)delete D.info[editId];else D.info[editId]=v;qCache=null;persist();$('pEdit').classList.add('hide');toast('Saqlandi');refresh();if(!$('pList').classList.contains('hide'))renderList()});
+ if(!v.open&&!v.close&&!v.phone&&!v.note&&!v.tms)delete D.info[editId];else D.info[editId]=v;qCache=null;persist();$('pEdit').classList.add('hide');toast('Saqlandi');refresh();if(!$('pList').classList.contains('hide'))renderList()});
 $('cEdit').addEventListener('click',()=>$('pEdit').classList.add('hide'));
 $('tgRow').addEventListener('click',()=>{const tg=target();if(tg.t)openEdit(tg.t)});
 /* problems */
 let issT=null;
+const TMS='https://tms.paynet.uz/terminalState';
+$('bTms').addEventListener('click',()=>{const tg=target();if(!tg.t)return;const tid=info(tg.t).tms||String(tg.t.k);
+ window.open(TMS,'_blank','noopener');
+ (navigator.clipboard?navigator.clipboard.writeText(tid):Promise.reject()).then(()=>toast('ID '+tid+' nusxalandi — TMS qidiruviga joylang'),()=>toast('TMS da qidiring: '+tid))});
 $('bIss').addEventListener('click',()=>{const tg=target();if(!tg.t)return;issT=tg.t;$('iTitle').textContent='Muammo · kalit '+tg.t.k;
  $('iOpts').innerHTML=ISS.map((s,i)=>`<label class="opt"><input type="radio" name="iss" value="${i}"${i===0?' checked':''}> ${esc(s)}</label>`).join('');$('iText').value='';$('pIss').classList.remove('hide')});
 function saveIss(skip){const v=+(document.querySelector('input[name=iss]:checked')||{value:0}).value;
