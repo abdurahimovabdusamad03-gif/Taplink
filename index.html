@@ -28,6 +28,9 @@ textarea{min-height:80px;resize:vertical}
 input[type=file]{font-size:15px;background:#ffffff22;color:#fff}
 .err{color:#ffd54f;min-height:1.4em;font-weight:600}
 .gate button{background:var(--next);color:#111;font-size:18px}
+.gate .gw,.gate .gf{width:min(100%,380px);display:grid;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tabs button{background:#ffffff22;color:#fff;font-size:15px;min-height:44px}.tabs button.on{background:#fff;color:#0f6b45}
+#syn{font-weight:700}
 .gate .lnk{background:none;color:#fff;text-decoration:underline;font-weight:400;font-size:14px}
 #app{position:fixed;inset:0}
 #map{position:absolute;inset:0;background:#dfe6e1}
@@ -110,22 +113,44 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
 </head>
 <body>
 
-<div class="gate hide" id="setup"><form id="fSetup">
+<div class="gate hide" id="setup"><div class="gw">
 <h1>Marshrut</h1>
+<div class="tabs" id="tabs"><button type="button" data-tab="fIn" class="on">Kirish</button><button type="button" data-tab="fNew">Yangi hisob</button><button type="button" data-tab="fSetup">Fayldan</button></div>
+<form id="fIn" class="gf">
+<p>Login va parolingiz bilan kiring. Keyin shu qurilma uchun qisqa PIN qo'yasiz.</p>
+<input id="inU" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Login" required>
+<input type="password" id="inP" autocomplete="current-password" placeholder="Parol" required>
+<input type="password" id="inPin" inputmode="numeric" autocomplete="new-password" placeholder="Shu qurilma uchun PIN (kamida 4 raqam)" required>
+<input type="password" id="inPin2" inputmode="numeric" autocomplete="new-password" placeholder="PIN ni qayta kiriting" required>
+<div class="err" id="eIn"></div>
+<button type="submit">Kirish</button>
+</form>
+<form id="fNew" class="gf hide">
+<p>maps.me faylini (.kmz yoki .kml) tanlang, login va parol o'ylab toping. Shu login bilan istalgan qurilmada kirasiz.</p>
+<input type="file" id="nFile" accept=".kmz,.kml,*/*" required>
+<input id="nU" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Login (lotin harf va raqam)" required>
+<input type="password" id="nP" autocomplete="new-password" placeholder="Parol (kamida 8 belgi)" required>
+<input type="password" id="nP2" autocomplete="new-password" placeholder="Parolni qayta kiriting" required>
+<input type="password" id="nPin" inputmode="numeric" autocomplete="new-password" placeholder="Shu qurilma uchun PIN (kamida 4 raqam)" required>
+<input type="password" id="nPin2" inputmode="numeric" autocomplete="new-password" placeholder="PIN ni qayta kiriting" required>
+<div class="err" id="eNew"></div>
+<button type="submit">Hisob yaratish</button>
+</form>
+<form id="fSetup" class="gf hide">
 <p id="sTxt">maps.me dan eksport qilingan faylni (.kmz yoki .kml) <b>yoki</b> boshqa qurilmadan ko'chirilgan zaxira faylini (.json) tanlang. Ma'lumot faqat shu qurilmada, PIN bilan shifrlanib saqlanadi.</p>
 <input type="file" id="file" accept=".kmz,.kml,.json,*/*" required>
 <input type="password" id="p1" inputmode="numeric" autocomplete="new-password" placeholder="PIN (kamida 4 raqam)" required>
 <input type="password" id="p2" inputmode="numeric" autocomplete="new-password" placeholder="PIN ni qayta kiriting" required>
 <div class="err" id="eSetup"></div>
 <button type="submit">Saqlash va boshlash</button>
-</form></div>
+</form></div></div>
 
 <div class="gate hide" id="lock"><form id="fLock">
 <h1>Marshrut</h1><p>PIN kodni kiriting</p>
 <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required>
 <div class="err" id="eLock"></div>
 <button type="submit">Ochish</button>
-<button type="button" class="lnk" id="forgot">PIN esdan chiqdimi? Hammasini o'chirib, faylni qayta yuklash</button>
+<button type="button" class="lnk" id="forgot">PIN esdan chiqdimi? Bu qurilmadagi ma'lumotni o'chirib, login bilan qayta kirish</button>
 </form></div>
 
 <div id="app" class="hide">
@@ -140,7 +165,7 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
 </div>
 <div id="sheet">
  <div class="grab"></div>
- <div class="cnt"><span id="cnt"></span><span id="gps">GPS qidirilmoqda…</span></div>
+ <div class="cnt"><span id="cnt"></span><span><span id="gps">GPS qidirilmoqda…</span> <span id="syn"></span></span></div>
  <div class="prog"><i id="pg"></i></div>
  <div id="warn" class="warn hide"></div>
  <div id="arr" class="arr hide"></div>
@@ -190,6 +215,15 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
  <div class="sm" id="camTxt"></div>
  <button id="sDay">Yangi kun: belgilarni tozalash</button>
  <div class="row2 hide" id="dayC"><button id="dayY" class="danger">Ha, tozalash</button><button id="dayN">Yo'q</button></div>
+ <h3>Login va sinxron</h3>
+ <div id="cOn" class="set hide"><div class="rep" id="cStat"></div><button id="cSync">Hozir sinxronlash</button><button id="cOut" class="danger">Bu qurilmada logindan chiqish</button><div class="row2 hide" id="outC"><button id="outY" class="danger">Ha, chiqish</button><button id="outN">Yo'q</button></div></div>
+ <form id="fLink" class="form hide"><p class="sm">Login yarating: shu login va parol bilan telefonda ham, monitorda ham kirasiz, "olindi" belgilari va ma'lumotlar o'zi sinxron bo'ladi. Ma'lumot serverga shifrlangan holda boradi.</p>
+ <label>Login<input id="lU" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+ <label>Parol (kamida 8 belgi)<input type="password" id="lP" autocomplete="new-password"></label>
+ <label>Parolni takrorlang (faqat yangi login uchun)<input type="password" id="lP2" autocomplete="new-password"></label>
+ <div class="sm danger" id="lErr"></div>
+ <button type="submit" class="pri">Yangi login yaratish</button>
+ <button type="button" id="lJoin">Mavjud loginga ulash</button></form>
  <h3>Boshqa</h3>
  <button id="sExp">Boshqa qurilmaga ko'chirish (zaxira fayl)</button>
  <p class="sm">Fayl PIN bilan shifrlangan. Telegramdagi "Saqlangan xabarlar"ga yuborib, monitorda yoki boshqa telefonda ochib, "Yangi fayl yuklash" orqali tanlaysiz va shu PIN ni kiritasiz. Belgilar ikki qurilma o'rtasida o'zi yangilanmaydi: kun davomida bittasida ishlang.</p>
@@ -215,8 +249,11 @@ const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';new Uint8Array(u).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(pin,salt){const k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-let KEY=null,SALT=null,D=null,saving=null;
-function persist(){clearTimeout(saving);saving=setTimeout(async()=>{if(!KEY||!D)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(D)));localStorage.setItem(VK,JSON.stringify({s:b64(SALT),i:b64(iv),c:b64(ct)}))}catch(e){toast('Saqlashda xato: telefon xotirasi to\'lgan bo\'lishi mumkin')}},300)}
+let KEY=null,SALT=null,D=null,saving=null,A=null,CK=null,TOK=null,PREV=null;
+async function saveLocalNow(){if(!KEY||!D)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const body=A?{v:2,D,A}:D;const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(body)));localStorage.setItem(VK,JSON.stringify({s:b64(SALT),i:b64(iv),c:b64(ct)}))}catch(e){toast('Saqlashda xato: telefon xotirasi to\'lgan bo\'lishi mumkin')}}
+function saveLocal(){clearTimeout(saving);saving=setTimeout(saveLocalNow,300)}
+function persist(){if(D)mark();saveLocal();if(A)schedSync()}
+function unpack(o){if(o&&o.v===2&&o.D){D=o.D;A=o.A||null}else{D=o;A=null}}
 function vault(){try{return JSON.parse(localStorage.getItem(VK)||'null')}catch(e){return null}}
 async function readFile(f){
  if(!f)throw new Error('Fayl tanlanmagan');let txt;const buf=await f.arrayBuffer();const u=new Uint8Array(buf);
@@ -230,26 +267,116 @@ async function readFile(f){
  if(!out.length)throw new Error('Faylda nuqtalar topilmadi');return out}
 function show(id){for(const s of ['setup','lock','app'])$(s).classList.toggle('hide',s!==id)}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function fixD(){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.cams=D.cams||null;
- if(D.auto===undefined)D.auto=true;if(D.voice===undefined)D.voice=false;if(D.camWarn===undefined)D.camWarn=true;D.theme=D.theme||'auto';D.fin=D.fin||{lat:41.245108,lon:69.315107}}
+function fixObj(D){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.cams=D.cams||null;D.mt=D.mt||{};
+ if(D.auto===undefined)D.auto=true;if(D.voice===undefined)D.voice=false;if(D.camWarn===undefined)D.camWarn=true;D.theme=D.theme||'auto';D.fin=D.fin||{lat:41.245108,lon:69.315107};return D}
+function fixD(){fixObj(D)}
 let backup=null;
 async function asBackup(f){try{if(!f||f.size>5e6)return null;const j=JSON.parse(await f.text());return j&&j.marshrut===1&&j.s&&j.i&&j.c?j:null}catch(e){return null}}
 $('file').addEventListener('change',async()=>{backup=await asBackup($('file').files[0]);$('p2').classList.toggle('hide',!!backup);$('p2').required=!backup;
  $('p1').placeholder=backup?'Zaxira faylining PIN kodi':'PIN (kamida 4 raqam)';$('eSetup').textContent=backup?'Zaxira fayl tanlandi: o\'sha PIN ni kiriting':''});
 $('fSetup').addEventListener('submit',async e=>{e.preventDefault();const er=$('eSetup');er.textContent='';
- if(backup){er.textContent='Tekshirilmoqda…';try{SALT=unb64(backup.s);KEY=await derive($('p1').value,SALT);D=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(backup.i)},KEY,unb64(backup.c))))}
+ if(backup){er.textContent='Tekshirilmoqda…';try{SALT=unb64(backup.s);KEY=await derive($('p1').value,SALT);D=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(backup.i)},KEY,unb64(backup.c))));A=null}
   catch(x){KEY=null;er.textContent="PIN noto'g'ri yoki fayl buzilgan";return}
   if(!D||!Array.isArray(D.T)){er.textContent='Fayl noto\'g\'ri';return}fixD();persist();$('p1').value='';er.textContent='';start();return}
  const a=$('p1').value,b=$('p2').value;if(!/^\d{4,}$/.test(a)){er.textContent="PIN kamida 4 ta raqam bo'lsin";return}if(a!==b){er.textContent='PIN lar bir xil emas';return}
  try{er.textContent='Yuklanmoqda…';const T=await readFile($('file').files[0]);SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(a,SALT);
-  D={T,day:today(),plan:null};fixD();persist();$('p1').value=$('p2').value='';er.textContent='';start()}catch(x){er.textContent=x.message||'Xato'}});
+  A=null;CK=null;D={T,day:today(),plan:null};fixD();persist();$('p1').value=$('p2').value='';er.textContent='';start()}catch(x){er.textContent=x.message||'Xato'}});
 $('fLock').addEventListener('submit',async e=>{e.preventDefault();const er=$('eLock');er.textContent='Tekshirilmoqda…';const v=vault();
  if(!v){location.reload();return}
- try{SALT=unb64(v.s);KEY=await derive($('pin').value,SALT);D=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c))))}
+ try{SALT=unb64(v.s);KEY=await derive($('pin').value,SALT);unpack(JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c)))))}
  catch(x){KEY=null;er.textContent="PIN noto'g'ri";return}
- fixD();$('pin').value='';er.textContent='';start()});
+ fixD();if(A){try{CK=await impK(unb64(A.ck))}catch(e){A=null}}$('pin').value='';er.textContent='';start()});
 let forgotArmed=false;
 $('forgot').addEventListener('click',()=>{if(!forgotArmed){forgotArmed=true;$('forgot').textContent="Rostdan ham hammasi o'chsinmi? Yana bir marta bosing";return}try{localStorage.removeItem(VK)}catch(e){}location.reload()});
+
+/* ---------- cloud sync (Firebase, end-to-end encrypted) ---------- */
+const FB={key:'AIzaSyDZR-voVzHhicFFv-41LC5fl6xiWUV_mT8',pid:'marshurt-paynet'};
+const FS=`https://firestore.googleapis.com/v1/projects/${FB.pid}/databases/(default)/documents/m/`;
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+function snap(d){const o={};for(const k in d.done)o['d:'+k]=JSON.stringify(d.done[k]);for(const k in d.skip)o['s:'+k]=JSON.stringify(d.skip[k]);for(const k in d.log)o['l:'+k]=JSON.stringify(d.log[k]);for(const k in d.info)o['i:'+k]=JSON.stringify(d.info[k]);
+ (d.myCams||[]).forEach(c=>o['c:'+c.id]=JSON.stringify(c));o.fin=JSON.stringify(d.fin);o.plan=JSON.stringify(d.plan||null);o.set=JSON.stringify([d.auto,d.voice,d.camWarn,d.theme]);o.T=JSON.stringify(d.T);o.day=JSON.stringify(d.day);return o}
+function mark(){const cur=snap(D);if(PREV){const now=Date.now();for(const k of new Set([...Object.keys(PREV),...Object.keys(cur)]))if(PREV[k]!==cur[k])D.mt[k]=now}PREV=cur}
+function stampAll(){const now=Date.now(),s=snap(D);for(const k in s)if(!D.mt[k])D.mt[k]=now;PREV=s}
+function splitK(k){const p=k.indexOf(':');return p>0?[k.slice(0,p),k.slice(p+1)]:[k,'']}
+function getK(d,k){const [p,x]=splitK(k);switch(p){case'd':return d.done[x];case's':return d.skip[x];case'l':return d.log[x];case'i':return d.info[x];case'c':return d.myCams.find(c=>c.id===x);case'fin':return d.fin;case'plan':return d.plan;case'set':return[d.auto,d.voice,d.camWarn,d.theme];case'T':return d.T;case'day':return d.day}}
+function setK(d,k,v){const [p,x]=splitK(k);const m={d:'done',s:'skip',l:'log',i:'info'}[p];
+ if(m){if(v===undefined)delete d[m][x];else d[m][x]=v;return}
+ if(p==='c'){d.myCams=d.myCams.filter(c=>c.id!==x);if(v)d.myCams.push(v);return}
+ if(p==='set'){if(Array.isArray(v))[d.auto,d.voice,d.camWarn,d.theme]=v;return}
+ if(p==='fin'){if(v)d.fin=v;return}if(p==='plan'){d.plan=v??null;return}if(p==='T'){if(Array.isArray(v)&&v.length)d.T=v;return}if(p==='day'){if(v)d.day=v}}
+function merge(R){let ch=false;for(const k of new Set([...Object.keys(D.mt),...Object.keys(R.mt)])){const tr=R.mt[k]||0;if(tr>(D.mt[k]||0)){setK(D,k,clone(getK(R,k)));D.mt[k]=tr;ch=true}}
+ const have=new Set(D.issues.map(x=>x.k+'|'+x.at));R.issues.forEach(x=>{if(!have.has(x.k+'|'+x.at)){D.issues.push(x);ch=true}});
+ if(ch){PREV=snap(D);qCache=null}return ch}
+function needPush(R){if(!R)return true;for(const k in D.mt)if((D.mt[k]||0)>(R.mt[k]||0))return true;const have=new Set(R.issues.map(x=>x.k+'|'+x.at));return D.issues.some(x=>!have.has(x.k+'|'+x.at))}
+async function cloudBits(pw,salt){const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,256))}
+const impK=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function encC(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,te.encode(JSON.stringify(o)));return{i:b64(iv),c:b64(ct)}}
+async function decC(i,c){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(i)},CK,unb64(c))))}
+const normU=u=>u.trim().toLowerCase();const okU=u=>/^[a-z0-9._-]{3,30}$/.test(u);const mailOf=u=>u+'@marshrut.app';
+function fbErr(m){m=m||'';if(/EMAIL_EXISTS/.test(m))return"Bu login band, boshqasini tanlang";if(/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(m))return"Login yoki parol noto'g'ri";if(/TOO_MANY_ATTEMPTS/.test(m))return"Ko'p urinish bo'ldi, birozdan keyin qayta urining";if(/WEAK_PASSWORD/.test(m))return"Parol juda oddiy";if(/INVALID_EMAIL/.test(m))return"Login noto'g'ri";if(/USER_DISABLED/.test(m))return"Hisob bloklangan";return m?'Xato: '+m:"Internetga ulanib bo'lmadi"}
+async function idt(path,body){let r,j;try{r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,returnSecureToken:true})});j=await r.json()}catch(e){throw new Error(fbErr(''))}
+ if(!r.ok)throw new Error(fbErr(j.error&&j.error.message));TOK={t:j.idToken,exp:Date.now()+(+j.expiresIn||3600)*1000};return j}
+let cloudDead=false;
+async function tok(){if(TOK&&TOK.exp>Date.now()+60000)return TOK.t;const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(A.rt)});const j=await r.json().catch(()=>({}));
+ if(!r.ok){if(/TOKEN_EXPIRED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|USER_DISABLED/.test((j.error&&j.error.message)||''))cloudDead=true;throw new Error('token')}
+ if(j.refresh_token&&j.refresh_token!==A.rt){A.rt=j.refresh_token;saveLocal()}TOK={t:j.id_token,exp:Date.now()+(+j.expires_in||3600)*1000};return TOK.t}
+async function getDoc(){const t=await tok();const r=await fetch(FS+A.uid,{headers:{Authorization:'Bearer '+t}});if(r.status===404)return null;if(!r.ok)throw new Error('get '+r.status);const j=await r.json();const f=j.fields||{};return{s:f.s&&f.s.stringValue,i:f.i&&f.i.stringValue,c:f.c&&f.c.stringValue,ut:j.updateTime}}
+async function putDoc(ut){const t=await tok();const {i,c}=await encC({...D,cams:null});const q=ut?'currentDocument.updateTime='+encodeURIComponent(ut):'currentDocument.exists=false';
+ const r=await fetch(FS+A.uid+'?'+q,{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:A.cs},i:{stringValue:i},c:{stringValue:c},at:{integerValue:String(Date.now())}}})});
+ if(r.status===400||r.status===409||r.status===412)return false;if(!r.ok)throw new Error('put '+r.status);return true}
+let SY=false,syncT=null,lastSync=0,syncErr='';
+function schedSync(){clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+async function sync(){if(!A||!D||!CK||SY)return;if(cloudDead){syncErr='login eskirgan';setSync();return}if(!navigator.onLine){syncErr='internet yo\'q';setSync();return}
+ SY=true;setSync();const me=D;
+ try{for(let n=0;n<4;n++){const r=await getDoc();if(D!==me)return;let R=null;
+   if(r&&r.c){if(r.s!==A.cs)throw new Error('parol boshqa qurilmada o\'zgargan');R=fixObj(await decC(r.i,r.c));if(D!==me)return;if(merge(R)){saveLocal();drawPoints();drawCams();refresh()}}
+   if(!needPush(R))break;if(await putDoc(r&&r.ut))break}
+  lastSync=Date.now();syncErr=''}
+ catch(e){syncErr=/token|get|put|fetch|network/i.test(e.message)?'ulanib bo\'lmadi':e.message}
+ finally{SY=false;setSync()}}
+function setSync(){const e=$('syn');if(!D||!A){e.textContent='';return}e.textContent=SY?'☁ …':syncErr?'☁ ✗':lastSync?'☁ ✓':'☁';e.style.color=syncErr?'#c62828':'';
+ const st=$('cStat');if(st)st.textContent=`Login: ${A.email}\n`+(syncErr?`Sinxron xatosi: ${syncErr}`:lastSync?`Oxirgi sinxron: ${hm(new Date(lastSync))}`:'Sinxron kutilmoqda…')}
+setInterval(()=>{if(D&&A&&!document.hidden)sync()},15000);
+addEventListener('online',()=>{if(D&&A)sync()});
+async function linkAccount(u,pw,create){
+ const j=await idt(create?'signUp':'signInWithPassword',{email:mailOf(u),password:pw});
+ const auth={uid:j.localId,email:u,rt:j.refreshToken};A=auth;
+ let r=create?null:await getDoc();
+ const cs=r&&r.s?unb64(r.s):crypto.getRandomValues(new Uint8Array(16));const raw=await cloudBits(pw,cs);CK=await impK(raw);A.cs=b64(cs);A.ck=b64(raw);
+ return r}
+/* setup tabs */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));['fIn','fNew','fSetup'].forEach(i=>$(i).classList.toggle('hide',i!==b.dataset.tab))});
+function pinOk(a,b,er){if(!/^\d{4,}$/.test(a)){er.textContent="PIN kamida 4 ta raqam bo'lsin";return false}if(a!==b){er.textContent='PIN lar bir xil emas';return false}return true}
+let busy=false;
+$('fIn').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const er=$('eIn');er.textContent='';const u=normU($('inU').value),pw=$('inP').value;
+ if(!okU(u)){er.textContent="Login noto'g'ri";return}if(!pinOk($('inPin').value,$('inPin2').value,er))return;
+ busy=true;er.textContent='Kirilmoqda…';
+ try{const r=await linkAccount(u,pw,false);if(!r||!r.c){A=null;CK=null;throw new Error("Bu loginda hali ma'lumot yo'q. Avval \"Yangi hisob\" yoki ilova sozlamalaridan login yarating.")}
+  try{D=fixObj(await decC(r.i,r.c))}catch(x){A=null;throw new Error("Ma'lumotni ochib bo'lmadi")}
+  SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive($('inPin').value,SALT);await saveLocalNow();lastSync=Date.now();
+  ['inP','inPin','inPin2'].forEach(i=>$(i).value='');er.textContent='';start()}
+ catch(x){er.textContent=x.message}finally{busy=false}});
+$('fNew').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const er=$('eNew');er.textContent='';const u=normU($('nU').value),pw=$('nP').value;
+ if(!okU(u)){er.textContent="Login 3–30 ta lotin harf, raqam, . _ - bo'lsin";return}if(pw.length<8){er.textContent='Parol kamida 8 belgi bo\'lsin';return}if(pw!==$('nP2').value){er.textContent='Parollar bir xil emas';return}
+ if(!pinOk($('nPin').value,$('nPin2').value,er))return;
+ busy=true;er.textContent='Yaratilmoqda…';
+ try{const T=await readFile($('nFile').files[0]);await linkAccount(u,pw,true);
+  D=fixObj({T,day:today(),plan:null});stampAll();SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive($('nPin').value,SALT);await saveLocalNow();
+  try{await putDoc(null);lastSync=Date.now()}catch(x){}
+  ['nP','nP2','nPin','nPin2'].forEach(i=>$(i).value='');er.textContent='';start()}
+ catch(x){er.textContent=x.message}finally{busy=false}});
+async function linkFromSettings(create){if(busy)return;const er=$('lErr');er.textContent='';const u=normU($('lU').value),pw=$('lP').value;
+ if(!okU(u)){er.textContent="Login 3–30 ta lotin harf, raqam, . _ - bo'lsin";return}if(create&&pw.length<8){er.textContent='Parol kamida 8 belgi bo\'lsin';return}if(create&&pw!==$('lP2').value){er.textContent='Parollar bir xil emas';return}
+ busy=true;er.textContent=create?'Yaratilmoqda…':'Ulanmoqda…';
+ try{const r=await linkAccount(u,pw,create);if(create||!r||!r.c)stampAll();await saveLocalNow();$('lP').value=$('lP2').value='';er.textContent='';cloudDead=false;
+  await sync();toast(create?'Login yaratildi, sinxron yoqildi':'Ulandi, ma\'lumotlar birlashtirildi');showCloud()}
+ catch(x){if(!A||!A.ck){A=null;CK=null}er.textContent=x.message}finally{busy=false}}
+$('fLink').addEventListener('submit',e=>{e.preventDefault();linkFromSettings(true)});
+$('lJoin').addEventListener('click',()=>linkFromSettings(false));
+function showCloud(){$('cOn').classList.toggle('hide',!A);$('fLink').classList.toggle('hide',!!A);$('outC').classList.add('hide');setSync()}
+$('cSync').addEventListener('click',()=>{cloudDead=false;sync()});
+$('cOut').addEventListener('click',()=>$('outC').classList.remove('hide'));$('outN').addEventListener('click',()=>$('outC').classList.add('hide'));
+$('outY').addEventListener('click',async()=>{A=null;CK=null;TOK=null;await saveLocalNow();showCloud();toast('Bu qurilmada logindan chiqildi. Ma\'lumot qurilmada qoldi.')});
 
 /* ---------- helpers ---------- */
 const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
@@ -487,7 +614,7 @@ $('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopN
 $('bOk').addEventListener('click',()=>{unlockAudio();const tg=target();if(tg.t)collect(tg.t,false)});
 $('bCtr').addEventListener('click',()=>{follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
-$('bSet').addEventListener('click',()=>{$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();$('pSet').classList.remove('hide')});
+$('bSet').addEventListener('click',()=>{$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
 $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
 $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(D.voice)say('Ovoz yoqildi')});
@@ -497,7 +624,9 @@ $('sPlan').addEventListener('click',async()=>{$('pSet').classList.add('hide');aw
 $('sFin').addEventListener('click',()=>{if(!pos){toast('Avval GPS topilsin');return}D.fin={lat:pos.lat,lon:pos.lon};D.plan=null;qCache=null;persist();drawPoints();refresh();$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);toast('Pul topshirish joyi saqlandi')});
 $('sCams').addEventListener('click',()=>{toast('Kameralar yuklanmoqda…');loadCams(true)});
 $('sDay').addEventListener('click',()=>$('dayC').classList.remove('hide'));$('dayN').addEventListener('click',()=>$('dayC').classList.add('hide'));
-function newDay(){D.done={};D.skip={};D.log={};D.plan=null;D.day=today();D.issues=D.issues.filter(x=>Date.now()-x.at<14*864e5);qCache=null;arrived=null;persist()}
+function newDay(){const before=snap(D);D.done={};D.skip={};D.log={};D.plan=null;D.day=today();D.issues=D.issues.filter(x=>Date.now()-x.at<14*864e5);
+ const mid=new Date();mid.setHours(0,0,0,0);const after=snap(D);for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(before[k]!==after[k])D.mt[k]=Math.max(D.mt[k]||0,mid.getTime());
+ PREV=after;qCache=null;arrived=null;persist()}
 $('dayY').addEventListener('click',()=>{newDay();$('dayC').classList.add('hide');$('pSet').classList.add('hide');$('arr').classList.add('hide');stopNav();toast('Yangi kun boshlandi')});
 $('sNew').addEventListener('click',()=>$('newC').classList.remove('hide'));$('newN').addEventListener('click',()=>$('newC').classList.add('hide'));
 $('newY').addEventListener('click',()=>{try{localStorage.removeItem(VK)}catch(e){}location.reload()});
@@ -508,7 +637,7 @@ $('sExp').addEventListener('click',async()=>{try{const iv=crypto.getRandomValues
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Marshrut zaxira'});return}catch(e){if(e.name==='AbortError')return}}
  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Fayl yuklab olindi: '+name)}
  catch(e){toast('Faylni yaratib bo\'lmadi')}});
-function lockNow(){if(mode==='nav')stopNav();KEY=null;D=null;arrived=null;qCache=null;document.querySelectorAll('.panel').forEach(p=>p.classList.add('hide'));show('lock')}
+function lockNow(){if(mode==='nav')stopNav();KEY=null;D=null;A=null;CK=null;TOK=null;PREV=null;arrived=null;qCache=null;document.querySelectorAll('.panel').forEach(p=>p.classList.add('hide'));show('lock')}
 
 /* ---------- GPS ---------- */
 let watch=null,lastUI=0;
@@ -529,9 +658,9 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now()}else{if(D&&hiddenAt&&Date.now()-hiddenAt>30*60*1000)lockNow();else if(D&&mode==='nav')keepAwake()}});
 setInterval(()=>{if(!D)return;applyTheme();qCache=null;refresh()},60000);
 function start(){
- show('app');initMap();drawPoints();drawCams();
+ PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
- applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false)}
+ applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();if(A)sync()}
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(map)map.invalidateSize()},150)});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 show(vault()?'lock':'setup');
