@@ -111,6 +111,7 @@ textarea{min-height:84px;resize:vertical}
 .fab button{border-radius:50%;width:54px;height:54px;padding:0;color:var(--ink)}
 .fab button svg.i{width:24px;height:24px}
 #bCtr{color:var(--blue)}#bCam{color:var(--red)}
+#bBad{display:none;color:#d14d00;flex-direction:column;gap:0;font-size:10px;font-weight:800;line-height:1}#bBad span{margin-top:2px}#app.nav #bBad{display:flex}.night #bBad{color:#ffb070}
 /* bottom sheet */
 #sheet{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:600;border-radius:30px;padding:8px 14px 14px;max-height:72vh;overflow:auto;transition:max-height .25s}
 .grab{display:block;width:100%;min-height:22px;background:none;padding:0;border-radius:0}
@@ -278,6 +279,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <button id="bSet" class="glass" aria-label="Sozlamalar"><svg class="i"><use href="#ic-gear"/></svg></button>
  <button id="bCtr" class="glass" aria-label="Markazga"><svg class="i"><use href="#ic-loc"/></svg></button>
  <button id="bCam" class="glass" aria-label="Kamera qo'shish"><svg class="i"><use href="#ic-cam"/></svg></button>
+ <button id="bBad" class="glass" aria-label="Bu yerda yo'l yo'q"><svg class="i"><use href="#ic-warn"/></svg><span>Yo'l yo'q</span></button>
 </div>
 <div id="sheet" class="glass">
  <button class="grab" id="grab" aria-label="Panelni kattalashtirish yoki kichraytirish"></button>
@@ -395,7 +397,7 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 document.addEventListener('keydown',e=>{if($('lock').classList.contains('hide'))return;if(/^\d$/.test(e.key)){padKey(e.key);e.preventDefault()}else if(e.key==='Backspace'){padKey('del');e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();$('fLock').requestSubmit()}});
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-function fixObj(D){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.cams=D.cams||null;D.mt=D.mt||{};
+function fixObj(D){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.bad=D.bad||[];D.cams=D.cams||null;D.mt=D.mt||{};
  if(D.auto===undefined)D.auto=true;if(D.voice===undefined)D.voice=false;if(D.camWarn===undefined)D.camWarn=true;D.theme=D.theme||'auto';D.fin=D.fin||{lat:41.245108,lon:69.315107};return D}
 function fixD(){fixObj(D)}
 let backup=null;
@@ -422,14 +424,15 @@ const FB={key:'AIzaSyDZR-voVzHhicFFv-41LC5fl6xiWUV_mT8',pid:'marshurt-paynet'};
 const FS=`https://firestore.googleapis.com/v1/projects/${FB.pid}/databases/(default)/documents/m/`;
 const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 function snap(d){const o={};for(const k in d.done)o['d:'+k]=JSON.stringify(d.done[k]);for(const k in d.skip)o['s:'+k]=JSON.stringify(d.skip[k]);for(const k in d.log)o['l:'+k]=JSON.stringify(d.log[k]);for(const k in d.info)o['i:'+k]=JSON.stringify(d.info[k]);
- (d.myCams||[]).forEach(c=>o['c:'+c.id]=JSON.stringify(c));o.fin=JSON.stringify(d.fin);o.plan=JSON.stringify(d.plan||null);o.set=JSON.stringify([d.auto,d.voice,d.camWarn,d.theme]);o.T=JSON.stringify(d.T);o.day=JSON.stringify(d.day);return o}
+ (d.myCams||[]).forEach(c=>o['c:'+c.id]=JSON.stringify(c));(d.bad||[]).forEach(c=>o['b:'+c.id]=JSON.stringify(c));o.fin=JSON.stringify(d.fin);o.plan=JSON.stringify(d.plan||null);o.set=JSON.stringify([d.auto,d.voice,d.camWarn,d.theme]);o.T=JSON.stringify(d.T);o.day=JSON.stringify(d.day);return o}
 function mark(){const cur=snap(D);if(PREV){const now=Date.now();for(const k of new Set([...Object.keys(PREV),...Object.keys(cur)]))if(PREV[k]!==cur[k])D.mt[k]=now}PREV=cur}
 function stampAll(){const now=Date.now(),s=snap(D);for(const k in s)if(!D.mt[k])D.mt[k]=now;PREV=s}
 function splitK(k){const p=k.indexOf(':');return p>0?[k.slice(0,p),k.slice(p+1)]:[k,'']}
-function getK(d,k){const [p,x]=splitK(k);switch(p){case'd':return d.done[x];case's':return d.skip[x];case'l':return d.log[x];case'i':return d.info[x];case'c':return d.myCams.find(c=>c.id===x);case'fin':return d.fin;case'plan':return d.plan;case'set':return[d.auto,d.voice,d.camWarn,d.theme];case'T':return d.T;case'day':return d.day}}
+function getK(d,k){const [p,x]=splitK(k);switch(p){case'd':return d.done[x];case's':return d.skip[x];case'l':return d.log[x];case'i':return d.info[x];case'c':return d.myCams.find(c=>c.id===x);case'b':return (d.bad||[]).find(c=>c.id===x);case'fin':return d.fin;case'plan':return d.plan;case'set':return[d.auto,d.voice,d.camWarn,d.theme];case'T':return d.T;case'day':return d.day}}
 function setK(d,k,v){const [p,x]=splitK(k);const m={d:'done',s:'skip',l:'log',i:'info'}[p];
  if(m){if(v===undefined)delete d[m][x];else d[m][x]=v;return}
  if(p==='c'){d.myCams=d.myCams.filter(c=>c.id!==x);if(v)d.myCams.push(v);return}
+ if(p==='b'){d.bad=(d.bad||[]).filter(c=>c.id!==x);if(v)d.bad.push(v);return}
  if(p==='set'){if(Array.isArray(v))[d.auto,d.voice,d.camWarn,d.theme]=v;return}
  if(p==='fin'){if(v)d.fin=v;return}if(p==='plan'){d.plan=v??null;return}if(p==='T'){if(Array.isArray(v)&&v.length)d.T=v;return}if(p==='day'){if(v)d.day=v}}
 function merge(R){let ch=false;for(const k of new Set([...Object.keys(D.mt),...Object.keys(R.mt)])){const tr=R.mt[k]||0;if(tr>(D.mt[k]||0)){setK(D,k,clone(getK(R,k)));D.mt[k]=tr;ch=true}}
@@ -556,14 +559,14 @@ function initMap(){
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
  map.on('dragstart',()=>{follow=false});map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
  camLayer=L.layerGroup().addTo(map);
- map.getContainer().addEventListener('click',e=>{const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
+ map.getContainer().addEventListener('click',e=>{const bb=e.target.closest('[data-delbad]');if(bb){D.bad=D.bad.filter(c=>c.id!==bb.dataset.delbad);persist();map.closePopup();drawCams();toast('Belgi o\'chirildi');return}const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
  map.fitBounds(L.latLngBounds(D.T.map(t=>[t.lat,t.lon]).concat([[D.fin.lat,D.fin.lon]])).pad(.05))}
 function drawPoints(){
  Object.values(mk).forEach(m=>m.remove());mk={};
  D.T.forEach(t=>{mk[id(t)]=L.circleMarker([t.lat,t.lon],{radius:8,weight:2.5,color:'#ffffff',fillColor:col(t.c)[0],fillOpacity:1}).addTo(map).bindTooltip('Kalit '+esc(t.k)+(t.t?' · '+esc(t.t):''),{direction:'top'})});
  if(finM)finM.remove();finM=L.circleMarker([D.fin.lat,D.fin.lon],{radius:11,weight:4,color:'#fff',fillColor:'#10201a',fillOpacity:1}).addTo(map).bindTooltip('Pul topshirish',{permanent:true,direction:'right'})}
 function allCams(){return ((D.cams&&D.cams.list)||[]).concat(D.myCams)}
-function drawCams(){camLayer.clearLayers();allCams().forEach(c=>{const own=!!c.own;const m=L.circleMarker([c.lat,c.lon],{radius:6,weight:2,color:'#fff',fillColor:own?'#8e24aa':'#c62828',fillOpacity:1}).addTo(camLayer);
+function drawCams(){camLayer.clearLayers();(D.bad||[]).forEach(c=>{L.circleMarker([c.lat,c.lon],{radius:9,weight:3,color:'#fff',fillColor:'#111',fillOpacity:1}).addTo(camLayer).bindPopup(`<b>Yo'l yo'q</b><br><span style="font-size:12px">Bu joydan yo'l tuzilmaydi</span><br><button data-delbad="${esc(c.id)}">O'chirish</button>`)});allCams().forEach(c=>{const own=!!c.own;const m=L.circleMarker([c.lat,c.lon],{radius:6,weight:2,color:'#fff',fillColor:own?'#8e24aa':'#c62828',fillOpacity:1}).addTo(camLayer);
  m.bindPopup(`<b>Kamera</b>${c.mx?' · '+esc(c.mx)+' km/soat':''}${own?`<br><button data-delcam="${esc(c.id)}">O'chirish</button>`:'<br><span style="font-size:12px">OpenStreetMap</span>'}`)})}
 function styleMarkers(){const q=queue(),nx=q[0];D.T.forEach(t=>{const m=mk[id(t)];if(!m)return;const k=id(t),d=D.done[k]||D.skip[k],isN=nx===t;m.setStyle({fillColor:D.done[k]?'#9db3a7':D.skip[k]?'#e57373':col(t.c)[0],radius:isN?13:d?6:8,color:isN?'#f5a800':'#ffffff',weight:isN?5:2.5,fillOpacity:d?.6:1});if(isN)m.bringToFront()})}
 
@@ -602,18 +605,22 @@ function arrowSVG(s){const m=s?s.maneuver:{type:'arrive'};const md=m.modifier||'
  if(md==='uturn')return '<path d="M42 58V26a10 10 0 0 0-20 0v14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M14 34l8 8 8-8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
  const ang={straight:0,'slight right':35,right:80,'sharp right':130,'slight left':-35,left:-80,'sharp left':-130}[md]??0;
  return `<g transform="rotate(${ang} 32 34)"><path d="M32 58V14" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M20 26l12-12 12 12" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`}
+let badWarn=false;
+function segD(p,a,b){const k=Math.cos(rad(p.lat))*111320,m=110540,ax=(a[0]-p.lon)*k,ay=(a[1]-p.lat)*m,bx=(b[0]-p.lon)*k,by=(b[1]-p.lat)*m,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+function badHits(cs){let n=0;for(const b of (D.bad||[])){for(let i=0;i<cs.length-1;i++)if(segD(b,cs[i],cs[i+1])<25){n++;break}}return n}
 async function routeTo(tg){
  if(!pos)return;const now=Date.now();if(now-rerouteAt<6000)return;rerouteAt=now;
  let bear='';if(pos.head!=null&&pos.spd>3)bear=`&bearings=${Math.round(pos.head)},60;`;
- try{const j=await fetchJSON(`${OSRM}/route/v1/driving/${pos.lon.toFixed(6)},${pos.lat.toFixed(6)};${tg.lon.toFixed(6)},${tg.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true${bear}`);
+ try{const j=await fetchJSON(`${OSRM}/route/v1/driving/${pos.lon.toFixed(6)},${pos.lat.toFixed(6)};${tg.lon.toFixed(6)},${tg.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true&alternatives=3${bear}`);
   if(j.code!=='Ok'||!j.routes||!j.routes.length)throw new Error(j.code);
   if(mode!=='nav')return;
-  const r=j.routes[0],g=r.geometry.coordinates.map(c=>({lat:c[1],lon:c[0]}));if(g.length<2)throw new Error('geom');
+  const sc=j.routes.map(x=>badHits(x.geometry.coordinates));let bi=0;sc.forEach((h,i)=>{if(h<sc[bi])bi=i});badWarn=sc[bi]>0;
+  const r=j.routes[bi],g=r.geometry.coordinates.map(c=>({lat:c[1],lon:c[0]}));if(g.length<2)throw new Error('geom');
   const cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+geo(g[i-1],g[i]));
   const steps=r.legs[0].steps.map(s=>{const l={lat:s.maneuver.location[1],lon:s.maneuver.location[0]};let bi=0,bd=1e12;g.forEach((p,i)=>{const d=geo(p,l);if(d<bd){bd=d;bi=i}});return{...s,gi:bi}});
   nav={tg,g,cum,steps,total:r.distance,dur:r.duration};
   if(routeL)routeL.remove();const ll=g.map(p=>[p.lat,p.lon]);routeL=L.layerGroup([L.polyline(ll,{color:'#ffffff',weight:12,opacity:.95}),L.polyline(ll,{color:'#0a84ff',weight:7,opacity:1})]).addTo(map);
-  $('warn').classList.add('hide');offCount=0;if(rotOn)navView(false);else if(follow&&!ovw)map.setView([pos.lat,pos.lon],17)}
+  if(badWarn){$('warn').textContent="Diqqat: boshqa yo'l topilmadi, yo'l yo'q deb belgilangan joy yonidan o'tadi. Yo'lga qarab yuring.";$('warn').classList.remove('hide')}else $('warn').classList.add('hide');offCount=0;if(rotOn)navView(false);else if(follow&&!ovw)map.setView([pos.lat,pos.lon],17)}
  catch(e){if(mode!=='nav')return;nav={tg,g:null,fail:true};if(routeL){routeL.remove();routeL=null}
   $('warn').textContent="Yo'l olinmadi (internet yo'qmi?). Strelka manzil tomonni ko'rsatadi, qayta urinyapman…";$('warn').classList.remove('hide')}
  updateNav();if(rotOn)navView(false)}
@@ -754,15 +761,15 @@ function mapBox(on){const el=$('map'),app=$('app'),car=$('car');
   const need=(h,up)=>{const u=up?h*P/Math.max(1,P*Math.cos(t)-h*Math.sin(t)):h*P/(P*Math.cos(t)+h*Math.sin(t));const f=up?(P+u*Math.sin(t))/P:Math.max(.3,(P-u*Math.sin(t))/P);return Math.hypot(u,dx*f)};
   const r=Math.round(Math.min(2400,Math.max(need(c.y,true),need(c.H-c.y,false))*1.06+24));
   Object.assign(el.style,{width:2*r+'px',height:2*r+'px',left:(c.x-r)+'px',top:(c.y-r)+'px',right:'auto',bottom:'auto'});
-  app.style.perspective=T?P+'px':'';app.style.perspectiveOrigin=c.x+'px '+c.y+'px';car.style.left=c.x+'px';car.style.top=c.y+'px';app.classList.add('rot3d');if(accC)accC.setStyle({opacity:0,fillOpacity:0});applyTr()}
- else{el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';rotA=0;app.style.perspective='';app.classList.remove('rot3d');if(accC)accC.setStyle({opacity:1,fillOpacity:.1})}
+  app.style.perspective=T?P+'px':'';app.style.perspectiveOrigin=c.x+'px '+c.y+'px';car.style.left=c.x+'px';car.style.top=c.y+'px';app.classList.add('rot3d');applyTr()}
+ else{el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';rotA=0;app.style.perspective='';app.classList.remove('rot3d')}
  el.classList.toggle('rot',on);map.invalidateSize({pan:false})}
 function applyTr(){$('map').style.transform=`rotateX(${tilt()}deg) rotateZ(${rotA}deg)`}
 let boxT=0;const reBox=()=>{cancelAnimationFrame(boxT);boxT=requestAnimationFrame(()=>{if(rotOn){mapBox(true);navView(false)}})};
 if(window.ResizeObserver)new ResizeObserver(reBox).observe(document.getElementById('sheet'));
 function enterRot(){if(!map)return;$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;mapBox(true);map.dragging.disable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom='center'}navView(false)}
 function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);map.dragging.enable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom=true;map.setView(c,map.getZoom(),{animate:false})}
-function navHead(){if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
+function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
 function navView(anim){if(!rotOn||!pos||!map)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
  map.setView([pos.lat,pos.lon],navZ,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
  const el=meM&&meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${-rotA}deg)`}
@@ -772,6 +779,9 @@ function startNav(){mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache
  routeTo(tg);refresh()}
 function stopNav(keep){mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
 $('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);startNav()});
+$('bBad').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}let pt={lat:pos.lat,lon:pos.lon};
+ if(nav&&nav.g){const p=project();if(p.d<45){const want=p.along+30;let i=nav.cum.findIndex(c=>c>=want);if(i<0)i=nav.g.length-1;pt=nav.g[i]}}
+ D.bad.push({id:'b'+Date.now(),lat:+pt.lat.toFixed(6),lon:+pt.lon.toFixed(6)});persist();drawCams();buzz([60,40,60]);toast("Belgilandi: bu yerda yo'l yo'q. Boshqa yo'l qidirilmoqda…");rerouteAt=0;if(mode==='nav'&&nav)routeTo(nav.tg)});
 $('nStop').addEventListener('click',()=>$('bGo').click());$('nOk').addEventListener('click',()=>$('bOk').click());
 $('bOk').addEventListener('click',()=>{unlockAudio();const tg=target();if(tg.t)collect(tg.t,false)});
 $('bCtr').addEventListener('click',()=>{if(mode==='nav'){if(rotOn){exitRot();ovw=true;follow=false;$('bCtr').classList.add('ov');
@@ -814,6 +824,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,head:h??null,spd:c.speed||0};
  if(!D||!map)return;
  $('gps').textContent='GPS ±'+Math.round(c.accuracy)+' m';
+ {const w=$('warn'),bad=c.accuracy>35;if(mode==='nav'&&bad){w.textContent=`GPS aniq emas (±${Math.round(c.accuracy)} m): joylashuv noto'g'ri bo'lishi mumkin. Xaritaga emas, yo'lga qarang.`;w.dataset.gps='1';w.classList.remove('hide')}else if(w.dataset.gps){delete w.dataset.gps;w.classList.add('hide')}}
  if(!meM){accC=L.circle([pos.lat,pos.lon],{radius:c.accuracy,weight:1,color:'#1e88e5',fillOpacity:.1,interactive:false}).addTo(map);meM=L.marker([pos.lat,pos.lon],{icon:meIcon(pos.head),interactive:false,zIndexOffset:1000}).addTo(map);if(follow)map.setView([pos.lat,pos.lon],15)}
  else{meM.setLatLng([pos.lat,pos.lon]);accC.setLatLng([pos.lat,pos.lon]).setRadius(c.accuracy);}
  checkArrival();updateNav();
