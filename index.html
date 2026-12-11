@@ -630,6 +630,7 @@ function updateNav(){
   showBan(fmt(dT),rel==null?'Manzil: '+['shimol','shimoli-sharq','sharq','janubi-sharq','janub','janubi-g\'arb','g\'arb','shimoli-g\'arb'][Math.round(b/45)%8]+' tomonda':'Manzil shu tomonda','to\'g\'ri chiziq bo\'yicha');
   if(Date.now()-rerouteAt>15000)routeTo(tg);return}
  const p=project();
+ if(routeL&&p.d<45){const g=nav.g,i=p.i,a=g[i],b=g[Math.min(i+1,g.length-1)],ll=[[a.lat+(b.lat-a.lat)*p.t,a.lon+(b.lon-a.lon)*p.t]];for(let j=i+1;j<g.length;j++)ll.push([g[j].lat,g[j].lon]);routeL.eachLayer(l=>l.setLatLngs(ll))}
  if(p.d>45){offCount++;if(offCount>=3){toast("Yo'l qayta hisoblanmoqda");routeTo(tg)}}else offCount=0;
  const left=Math.max(0,nav.total-p.along);
  const s=nav.steps.find(s=>nav.cum[s.gi]>p.along+8)||nav.steps[nav.steps.length-1];
