@@ -1,5 +1,5 @@
 /* Offline support: app files network-first, map tiles cache-first (only tiles you have already seen are kept). */
-const APP='marshrut-app-v3',TILES='marshrut-tiles-v1',MAXT=6000,TILE_AGE=21*864e5;
+const APP='marshrut-app-v4',TILES='marshrut-tiles-v1',MAXT=6000,TILE_AGE=21*864e5;
 const SHELL=['./','index.html','lib/leaflet.js','lib/leaflet.css','lib/jszip.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==APP&&k!==TILES).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

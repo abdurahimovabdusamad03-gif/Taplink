@@ -94,6 +94,17 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
 .pri{background:var(--sign);color:#fff;font-size:18px;min-height:54px}
 .rep{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(300px + env(safe-area-inset-bottom));z-index:1300;background:#10201aee;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
+@media (orientation:landscape) and (min-width:700px){
+ #map{left:min(380px,40vw)}
+ #sheet{top:0;bottom:0;left:0;right:auto;width:min(380px,40vw);border-radius:0;max-height:none;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));box-shadow:4px 0 20px #0003;display:flex;flex-direction:column}
+ #sheet .grab{display:none}
+ #sheet .acts{margin-top:auto;padding-top:10px}
+ #ban,#cam{left:calc(min(380px,40vw) + 10px)}
+ .leaflet-right{left:min(380px,40vw)}
+ .toast{left:calc(50% + min(190px,20vw));bottom:24px}
+ .tk{font-size:22px}
+}
+@media (orientation:landscape) and (max-height:480px){.ti{font-size:13px}.nk{font-size:14px;padding:6px 8px}.tools button,.tools .btn{min-height:40px}.go,.ok{min-height:52px}#bd{font-size:26px}#bt{font-size:16px}}
 .leaflet-popup-content button{min-height:40px;margin-top:6px;background:#c62828;color:#fff}
 </style>
 </head>
@@ -101,8 +112,8 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
 
 <div class="gate hide" id="setup"><form id="fSetup">
 <h1>Marshrut</h1>
-<p>maps.me dan eksport qilingan faylni tanlang (.kmz yoki .kml) va PIN o'ylab toping. Ma'lumot faqat shu telefonda, PIN bilan shifrlanib saqlanadi.</p>
-<input type="file" id="file" accept=".kmz,.kml,*/*" required>
+<p id="sTxt">maps.me dan eksport qilingan faylni (.kmz yoki .kml) <b>yoki</b> boshqa qurilmadan ko'chirilgan zaxira faylini (.json) tanlang. Ma'lumot faqat shu qurilmada, PIN bilan shifrlanib saqlanadi.</p>
+<input type="file" id="file" accept=".kmz,.kml,.json,*/*" required>
 <input type="password" id="p1" inputmode="numeric" autocomplete="new-password" placeholder="PIN (kamida 4 raqam)" required>
 <input type="password" id="p2" inputmode="numeric" autocomplete="new-password" placeholder="PIN ni qayta kiriting" required>
 <div class="err" id="eSetup"></div>
@@ -180,6 +191,8 @@ li.skip{opacity:.6}li.skip .nm{color:#c62828}
  <button id="sDay">Yangi kun: belgilarni tozalash</button>
  <div class="row2 hide" id="dayC"><button id="dayY" class="danger">Ha, tozalash</button><button id="dayN">Yo'q</button></div>
  <h3>Boshqa</h3>
+ <button id="sExp">Boshqa qurilmaga ko'chirish (zaxira fayl)</button>
+ <p class="sm">Fayl PIN bilan shifrlangan. Telegramdagi "Saqlangan xabarlar"ga yuborib, monitorda yoki boshqa telefonda ochib, "Yangi fayl yuklash" orqali tanlaysiz va shu PIN ni kiritasiz. Belgilar ikki qurilma o'rtasida o'zi yangilanmaydi: kun davomida bittasida ishlang.</p>
  <button id="sLock">Qulflash</button>
  <button id="sNew" class="danger">Yangi fayl yuklash (eskisi o'chadi)</button>
  <div class="row2 hide" id="newC"><button id="newY" class="danger">Ha, o'chirish</button><button id="newN">Yo'q</button></div>
@@ -219,7 +232,14 @@ function show(id){for(const s of ['setup','lock','app'])$(s).classList.toggle('h
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function fixD(){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.cams=D.cams||null;
  if(D.auto===undefined)D.auto=true;if(D.voice===undefined)D.voice=false;if(D.camWarn===undefined)D.camWarn=true;D.theme=D.theme||'auto';D.fin=D.fin||{lat:41.245108,lon:69.315107}}
+let backup=null;
+async function asBackup(f){try{if(!f||f.size>5e6)return null;const j=JSON.parse(await f.text());return j&&j.marshrut===1&&j.s&&j.i&&j.c?j:null}catch(e){return null}}
+$('file').addEventListener('change',async()=>{backup=await asBackup($('file').files[0]);$('p2').classList.toggle('hide',!!backup);$('p2').required=!backup;
+ $('p1').placeholder=backup?'Zaxira faylining PIN kodi':'PIN (kamida 4 raqam)';$('eSetup').textContent=backup?'Zaxira fayl tanlandi: o\'sha PIN ni kiriting':''});
 $('fSetup').addEventListener('submit',async e=>{e.preventDefault();const er=$('eSetup');er.textContent='';
+ if(backup){er.textContent='Tekshirilmoqda…';try{SALT=unb64(backup.s);KEY=await derive($('p1').value,SALT);D=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(backup.i)},KEY,unb64(backup.c))))}
+  catch(x){KEY=null;er.textContent="PIN noto'g'ri yoki fayl buzilgan";return}
+  if(!D||!Array.isArray(D.T)){er.textContent='Fayl noto\'g\'ri';return}fixD();persist();$('p1').value='';er.textContent='';start();return}
  const a=$('p1').value,b=$('p2').value;if(!/^\d{4,}$/.test(a)){er.textContent="PIN kamida 4 ta raqam bo'lsin";return}if(a!==b){er.textContent='PIN lar bir xil emas';return}
  try{er.textContent='Yuklanmoqda…';const T=await readFile($('file').files[0]);SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(a,SALT);
   D={T,day:today(),plan:null};fixD();persist();$('p1').value=$('p2').value='';er.textContent='';start()}catch(x){er.textContent=x.message||'Xato'}});
@@ -482,6 +502,12 @@ $('dayY').addEventListener('click',()=>{newDay();$('dayC').classList.add('hide')
 $('sNew').addEventListener('click',()=>$('newC').classList.remove('hide'));$('newN').addEventListener('click',()=>$('newC').classList.add('hide'));
 $('newY').addEventListener('click',()=>{try{localStorage.removeItem(VK)}catch(e){}location.reload()});
 $('sLock').addEventListener('click',lockNow);
+$('sExp').addEventListener('click',async()=>{try{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(D)));
+ const d=new Date(),name=`marshrut-zaxira-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ const body=JSON.stringify({marshrut:1,s:b64(SALT),i:b64(iv),c:b64(ct)});const file=new File([body],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Marshrut zaxira'});return}catch(e){if(e.name==='AbortError')return}}
+ const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Fayl yuklab olindi: '+name)}
+ catch(e){toast('Faylni yaratib bo\'lmadi')}});
 function lockNow(){if(mode==='nav')stopNav();KEY=null;D=null;arrived=null;qCache=null;document.querySelectorAll('.panel').forEach(p=>p.classList.add('hide'));show('lock')}
 
 /* ---------- GPS ---------- */
@@ -506,6 +532,7 @@ function start(){
  show('app');initMap();drawPoints();drawCams();
  if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false)}
+let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(map)map.invalidateSize()},150)});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 show(vault()?'lock':'setup');
 }
