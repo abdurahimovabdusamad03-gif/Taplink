@@ -29,7 +29,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 button,.btn{font:inherit;min-height:48px;min-width:48px;border-radius:16px;border:0;background:var(--soft);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;text-decoration:none;transition:transform .12s,filter .12s,background .2s;user-select:none;-webkit-user-select:none}
 button:active,.btn:active{transform:scale(.96);filter:brightness(.95)}
 button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid rgba(10,132,255,.55);outline-offset:2px}
-input,textarea{font:inherit;font-size:17px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);width:100%;color:var(--ink);background:var(--card);-webkit-appearance:none;appearance:none}
+input,textarea,select{font:inherit;font-size:17px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);width:100%;color:var(--ink);background:var(--card);-webkit-appearance:none;appearance:none}
 textarea{min-height:84px;resize:vertical}
 /* ---------- gates (login / lock) ---------- */
 .gate{position:fixed;inset:0;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));overflow:auto;color:#fff;
@@ -158,6 +158,10 @@ li.skip{opacity:.7}li.skip .nm{color:var(--red)}
 .row2{display:flex;gap:6px;flex-wrap:wrap}
 li .row2{grid-column:2}
 li{cursor:pointer}.srch{position:sticky;top:0;z-index:3;padding:2px 0 8px;background:var(--bg)}
+.addT{width:100%;min-height:50px;border-radius:16px;margin-bottom:8px;background:rgba(16,165,108,.12);color:var(--acc);font-weight:800;font-size:16px}
+.cols{display:flex;flex-wrap:wrap;gap:10px}.cols label{position:relative;cursor:pointer}.cols input{position:absolute;opacity:0;width:1px;height:1px}
+.cols i{display:block;width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}.cols input:checked+i{box-shadow:0 0 0 3px var(--blue),0 1px 4px rgba(0,0,0,.3)}
+.locok{font-weight:700;color:var(--acc)}.locbad{font-weight:700;color:var(--red)}
 .srch input{width:100%;box-sizing:border-box;min-height:50px;border-radius:16px;font-size:17px;padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 li .row2 button{min-height:40px;min-width:44px;padding:0 14px;border-radius:12px;font-size:14px}
 li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{color:#fff;background:linear-gradient(180deg,#22c483,#0b8f5c)}li.done .row2 button[data-a=done],li.skip .row2 button[data-a=done]{background:var(--line);color:inherit}
@@ -306,6 +310,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 </div>
 
 <div class="panel hide" id="pList"><div class="ph"><b>Terminallar</b><button id="cList">Tayyor</button></div><div class="pb">
+ <button class="addT" id="bAddT">+ Yangi terminal qo'shish</button>
  <div class="srch"><input id="lq" type="search" inputmode="search" placeholder="Kalit raqami yoki nomi bilan qidirish" autocomplete="off"></div>
  <p class="sm">Kalitni bossangiz, xaritada ko'rsatiladi. "Borish" — shu kalitga yo'l boshlaydi.</p>
  <ol id="list"></ol><p class="sm hide" id="lqNo">Bunday kalit topilmadi</p>
@@ -319,6 +324,17 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <label>Izoh (qayerda turadi, kimga aytish kerak…)<textarea id="eNote"></textarea></label>
  <button type="submit" class="pri">Saqlash</button>
  <p class="sm">Vaqt bo'sh qolsa, do'kon doim ochiq deb hisoblanadi.</p>
+ <button type="button" id="eDel" class="danger">Terminalni ro'yxatdan o'chirish</button>
+ <div class="two hide" id="eDelC"><button type="button" id="eDelY" class="danger">Ha, o'chirish</button><button type="button" id="eDelN">Yo'q</button></div>
+</form></div></div>
+
+<div class="panel hide" id="pAdd"><div class="ph"><b>Yangi terminal</b><button id="cAdd">Bekor</button></div><div class="pb"><form class="form" id="fAdd">
+ <label>Joylashuv: maps.me havolasi yoki koordinata<textarea id="aLoc" rows="3" placeholder="https://maps.me/link/ge0/… yoki 41.2501, 69.1911"></textarea></label>
+ <button type="button" id="aHere">Hozirgi joyimni olish</button>
+ <p class="sm" id="aLocT">maps.me'da nuqtani bosib "Ulashish" → havolani shu yerga joylang.</p>
+ <div class="two"><label>Kalit raqami<input id="aK" inputmode="numeric" autocomplete="off" required placeholder="masalan 455"></label><label>Nomi (ixtiyoriy)<input id="aN" autocomplete="off" placeholder="do'kon nomi"></label></div>
+ <div><div class="sm" style="margin-bottom:6px">Kalit rangi: <b id="aCn"></b></div><div class="cols" id="aCols"></div></div>
+ <button type="submit" class="pri">Qo'shish</button>
 </form></div></div>
 
 <div class="panel hide" id="pIss"><div class="ph"><b id="iTitle">Muammo</b><button id="cIss">Bekor</button></div><div class="pb"><form class="form" id="fIss">
@@ -755,6 +771,35 @@ $('fEdit').addEventListener('submit',e=>{e.preventDefault();const v={open:$('eOp
  if(v.phone&&!/^[+\d\s()-]{5,}$/.test(v.phone)){toast("Telefon raqami noto'g'ri");return}
  if(!v.open&&!v.close&&!v.phone&&!v.note&&!v.tms)delete D.info[editId];else D.info[editId]=v;qCache=null;persist();$('pEdit').classList.add('hide');toast('Saqlandi');refresh();if(!$('pList').classList.contains('hide'))renderList()});
 $('cEdit').addEventListener('click',()=>$('pEdit').classList.add('hide'));
+$('eDel').addEventListener('click',()=>$('eDelC').classList.remove('hide'));$('eDelN').addEventListener('click',()=>$('eDelC').classList.add('hide'));
+$('eDelY').addEventListener('click',()=>{const k=editId;if(!k)return;D.T=D.T.filter(t=>id(t)!==k);delete D.done[k];delete D.skip[k];delete D.info[k];delete D.log[k];if(D.plan)D.plan=D.plan.filter(x=>x!==k);if(D.pin===k)delete D.pin;
+ if(mode==='nav'&&nav&&nav.tg&&nav.tg.t&&id(nav.tg.t)===k)stopNav();qCache=null;arrived=null;persist();drawPoints();refresh();$('eDelC').classList.add('hide');$('pEdit').classList.add('hide');if(!$('pList').classList.contains('hide'))renderList();toast("Terminal o'chirildi")});
+/* ---- add terminal ---- */
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function ge0(code){const s=code.slice(1,10);if(s.length<2)return null;let la=0,lo=0,sh=27;for(const ch of s){const a=B64.indexOf(ch);if(a<0)return null;
+  la|=(((a>>5)&1)<<2|((a>>3)&1)<<1|((a>>1)&1))<<sh;lo|=(((a>>4)&1)<<2|((a>>2)&1)<<1|(a&1))<<sh;sh-=3}
+ const m=2**(3*(10-s.length)-1);return{lat:(la+m)/(2**30-1)*180-90,lon:(lo+m)/2**30*360-180}}
+function parseLoc(str){str=(str||'').trim();if(!str)return null;let p=null,name='';
+ const g=str.match(/ge0(?::\/\/|\/)([A-Za-z0-9_-]{2,10})(?:\/([^\s?#]*))?/);
+ if(g){p=ge0(g[1]);if(g[2]){try{name=decodeURIComponent(g[2])}catch(e){name=g[2]}name=name.replace(/_/g,' ').replace(/["“”]/g,'').trim()}}
+ if(!p){const m=str.match(/(-?\d{1,3}\.\d{3,})\s*[,; ]\s*(-?\d{1,3}\.\d{3,})/);if(m){let a=+m[1],b=+m[2];if(Math.abs(a)>Math.abs(b)&&Math.abs(a)>60&&Math.abs(b)<60)[a,b]=[b,a];p={lat:a,lon:b}}}
+ if(!p||!isFinite(p.lat)||!isFinite(p.lon)||Math.abs(p.lat)>85||Math.abs(p.lon)>180)return null;
+ const nm=str.match(/📍\s*([^\n]+)/);if(!name&&nm)name=nm[1].replace(/["“”]/g,'').trim();return{lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),name}}
+let addP=null;
+function showAddLoc(){const t=$('aLocT');if(!addP){t.className='sm locbad';t.textContent=$('aLoc').value.trim()?"Joylashuv tushunilmadi. maps.me havolasini yoki «41.25, 69.19» ko'rinishidagi koordinatani kiriting.":"maps.me'da nuqtani bosib \"Ulashish\" → havolani shu yerga joylang.";return}
+ const near=D.T.reduce((b,x)=>{const d=geo(addP,x);return d<b.d?{d,t:x}:b},{d:1e12,t:null});
+ t.className='sm locok';t.textContent=`✓ Joy topildi: ${addP.lat.toFixed(5)}, ${addP.lon.toFixed(5)}`+(near.t?` · eng yaqin terminal: kalit ${near.t.k}, ${fmt(near.d)}`:'')+(near.d>60000?' — juda uzoq, tekshiring!':'')}
+$('bAddT').addEventListener('click',()=>{addP=null;$('fAdd').reset();$('aCols').innerHTML=Object.keys(COL).map((c,i)=>`<label title="${esc(COL[c][1])}"><input type="radio" name="aC" value="${c}"${i===0?' checked':''}><i style="background:${COL[c][0]}"></i></label>`).join('');showAddLoc();aCn();$('pAdd').classList.remove('hide')});
+const aCn=()=>{const v=(document.querySelector('#aCols input:checked')||{}).value;$('aCn').textContent=v?col(v)[1]:''};$('aCols').addEventListener('change',aCn);
+$('cAdd').addEventListener('click',()=>$('pAdd').classList.add('hide'));
+$('aLoc').addEventListener('input',()=>{addP=parseLoc($('aLoc').value);if(addP&&addP.name&&!$('aN').value)$('aN').value=addP.name.slice(0,40);showAddLoc()});
+$('aHere').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}addP={lat:+pos.lat.toFixed(6),lon:+pos.lon.toFixed(6),name:''};$('aLoc').value=addP.lat+', '+addP.lon;showAddLoc()});
+$('fAdd').addEventListener('submit',e=>{e.preventDefault();if(!addP){showAddLoc();toast("Avval joylashuvni kiriting");return}
+ const k=$('aK').value.trim();if(!k){toast('Kalit raqamini kiriting');return}
+ if(D.T.some(t=>String(t.k)===k&&geo(t,addP)<30)){toast('Bu terminal allaqachon bor');return}
+ const c=(document.querySelector('#aCols input:checked')||{}).value||'gray';const t={k,t:$('aN').value.trim(),c,lat:addP.lat,lon:addP.lon};
+ D.T=D.T.concat([t]);qCache=null;persist();drawPoints();refresh();$('pAdd').classList.add('hide');renderList();toast(`Kalit ${k} qo'shildi`);
+ setTimeout(()=>showOnMap(id(t)),150)});
 $('tgRow').addEventListener('click',()=>{const tg=target();if(tg.t)openEdit(tg.t)});
 /* problems */
 let issT=null;
