@@ -161,6 +161,7 @@ li{cursor:pointer}.srch{position:sticky;top:0;z-index:3;padding:2px 0 8px;backgr
 .addT{width:100%;min-height:50px;border-radius:16px;margin-bottom:8px;background:rgba(16,165,108,.12);color:var(--acc);font-weight:800;font-size:16px}
 .cols{display:flex;flex-wrap:wrap;gap:10px}.cols label{position:relative;cursor:pointer}.cols input{position:absolute;opacity:0;width:1px;height:1px}
 .cols i{display:block;width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}.cols input:checked+i{box-shadow:0 0 0 3px var(--blue),0 1px 4px rgba(0,0,0,.3)}
+.kmh{display:block;font-size:13px;color:var(--mut);margin-top:6px}
 .locok{font-weight:700;color:var(--acc)}.locbad{font-weight:700;color:var(--red)}
 .srch input{width:100%;box-sizing:border-box;min-height:50px;border-radius:16px;font-size:17px;padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 li .row2 button{min-height:40px;min-width:44px;padding:0 14px;border-radius:12px;font-size:14px}
@@ -355,6 +356,9 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  </div>
  <h3>Ekran</h3>
  <div class="set"><div class="seg" id="theme"><button data-t="auto">Avto</button><button data-t="day">Kunduzgi</button><button data-t="night">Tungi</button></div></div>
+ <h3>Yurilgan masofa</h3>
+ <div class="set"><div class="rep" id="kmTxt"></div><button id="kmStop">Pulni topshirdim — hisoblashni to'xtatish</button><button id="kmRes" class="danger">Bugungi km ni noldan boshlash</button><div class="two hide" id="kmResC" style="padding:10px 16px"><button id="kmResY" class="danger">Ha, nolga</button><button id="kmResN">Yo'q</button></div></div>
+ <p class="sm" style="margin:6px 4px 0">Birinchi "Ketdik" bosilganda boshlanadi, hamma aparat olinib pul topshirish joyiga yetganda o'zi to'xtaydi.</p>
  <h3>Bugungi hisobot</h3>
  <div class="set"><div class="rep" id="rep"></div><button id="sCopy">Nusxalash (Telegramga tashlash uchun)</button><textarea id="repTa" class="hide" readonly></textarea></div>
  <h3>Marshrut</h3>
@@ -719,9 +723,27 @@ function checkCams(){
 $('bCam').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}D.myCams.push({id:'m'+Date.now(),lat:pos.lat,lon:pos.lon,own:true,mx:''});persist();drawCams();camInfo();toast('Kamera shu joyga saqlandi')});
 
 /* ---------- arrival ---------- */
+/* ---------- odometer ---------- */
+const fmtKm=m=>(m/1000).toFixed(1)+' km';let kmSavedAt=0;
+function KM(){const t=today();if(!D.km||D.km.day!==t){if(D.km&&D.km.m>0){D.kmHist=(D.kmHist||[]).filter(h=>h.day!==D.km.day).concat([{day:D.km.day,m:Math.round(D.km.m),st:D.km.st,en:D.km.en}]).slice(-60)}D.km={day:t,m:0,st:null,en:null,last:null}}return D.km}
+function kmStart(){const k=KM();if(k.st&&!k.en)return;if(!k.st)k.st=Date.now();k.en=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal()}
+function kmSave(){if(Date.now()-kmSavedAt>20000){kmSavedAt=Date.now();saveLocal()}}
+async function kmGap(a,b,d){let add=d*1.3;try{const j=await fetchJSON(`${OSRM}/route/v1/driving/${a.lon.toFixed(6)},${a.lat.toFixed(6)};${b.lon.toFixed(6)},${b.lat.toFixed(6)}?overview=false`,{},10000);if(j.code==='Ok'&&j.routes&&j.routes[0])add=Math.min(j.routes[0].distance,d*2.5)}catch(e){}
+ const k=D&&D.km;if(k&&k.st&&!k.en){k.m+=add;kmSavedAt=0;kmSave()}}
+function kmTick(){const k=D.km;if(!k||k.day!==today()||!k.st||k.en||!pos||pos.acc>35)return;const p={lat:pos.lat,lon:pos.lon,t:Date.now()};if(!k.last){k.last=p;return}
+ const d=geo(k.last,p),dt=Math.max(1,(p.t-k.last.t)/1000);if(d<Math.max(12,pos.acc*.8))return;
+ const a=k.last;k.last=p;if(dt>60&&d>300){kmGap(a,p,d);return}if(d/dt>60)return;k.m+=d;kmSave()}
+function kmStop(silent){const k=KM();if(!k.st||k.en)return;k.en=Date.now();saveLocal();if(!silent)toast('Bugun yurilgan masofa: '+fmtKm(k.m))}
+function kmInfo(){const k=KM();const L=[];L.push(k.st?`Bugun: ${fmtKm(k.m)}`+` (${hm(new Date(k.st))} – ${k.en?hm(new Date(k.en)):'hisoblanmoqda…'})`:"Bugun: hali boshlanmagan (\"Ketdik\" bosilganda boshlanadi)");
+ const h=(D.kmHist||[]).slice(-7).reverse();$('kmTxt').innerHTML=esc(L[0])+(h.length?'<span class="kmh">'+h.map(x=>{const p=x.day.split('-');return esc(`${p[2].padStart(2,'0')}.${p[1].padStart(2,'0')}: ${fmtKm(x.m)}`)}).join('<br>')+'</span>':'');
+ $('kmStop').classList.toggle('hide',!(k.st&&!k.en))}
+$('kmStop').addEventListener('click',()=>{kmStop();kmInfo();$('rep').textContent=report();refresh()});
+$('kmRes').addEventListener('click',()=>$('kmResC').classList.remove('hide'));$('kmResN').addEventListener('click',()=>$('kmResC').classList.add('hide'));
+$('kmResY').addEventListener('click',()=>{D.km={day:today(),m:0,st:null,en:null,last:null};saveLocal();$('kmResC').classList.add('hide');kmInfo();refresh();toast('Km nolga tushirildi')});
 function checkArrival(){
  const tg=target();if(!pos)return;const d=geo(pos,tg);
- if(tg.fin){if(d<60&&mode==='nav'){stopNav();$('arr').innerHTML='<b>Pul topshirish joyiga yetdingiz</b><br>Bugungi ish tugadi.';$('arr').classList.remove('hide');if(D.voice)say('Pul topshirish joyiga yetdingiz')}return}
+ if(D.km&&D.km.st&&!D.km.en&&!remaining().length&&geo(pos,D.fin)<80){kmStop(true);toast('Pul topshirish joyi. Bugun yurilgan: '+fmtKm(D.km.m))}
+ if(tg.fin){if(d<60&&mode==='nav'){stopNav();$('arr').innerHTML='<b>Pul topshirish joyiga yetdingiz</b><br>Bugungi ish tugadi.'+(D.km&&D.km.st?' Yurilgan masofa: <b>'+fmtKm(D.km.m)+'</b>':'');$('arr').classList.remove('hide');if(D.voice)say('Pul topshirish joyiga yetdingiz')}return}
  const near=Math.max(40,Math.min(70,(pos.acc||20)+20));
  if(arrived&&(!isLeft(arrived.t)||arrived.t!==tg.t)&&geo(pos,arrived.t)>near+50)arrived=null;
  if(arrived&&geo(pos,arrived.t)>near+50){const a=arrived;arrived=null;$('arr').classList.add('hide');
@@ -737,7 +759,7 @@ function collect(t,auto){if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);
 let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2600)}
 const yaLink=p=>`https://yandex.ru/maps/?rtext=~${p.lat}%2C${p.lon}&rtt=auto`;
 function refresh(){
- if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'');$('pg').style.width=(n/tot*100)+'%';
+ if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'')+(D.km&&D.km.day===today()&&D.km.st?` · ${fmtKm(D.km.m)}`:'');$('pg').style.width=(n/tot*100)+'%';
  const q=queue(),tg=target();$('bYa').href=yaLink(tg);
  if(tg.fin){$('tdot').style.background='#10201a';$('tdot').style.color='#fff';$('tdot').textContent='₸';$('tk').textContent='Pul topshirish';$('ti').textContent='Hamma terminallar tugadi'+(pos?' · '+fmt(geo(pos,tg)):'');$('bOk').classList.add('hide');$('bIss').classList.add('hide');$('bTms').classList.add('hide');$('bCall').classList.add('hide');$('nk').classList.add('hide')}
  else{const t=tg.t,os=openState(t),ph=phoneOf(t),nt=info(t).note;$('tdot').style.background=col(t.c)[0];$('tdot').style.color='#111';$('tdot').textContent=n+1;
@@ -820,6 +842,7 @@ function report(){const d=new Date(),day=today();const L=[`Hisobot ${String(d.ge
  const lg=D.T.filter(t=>D.done[id(t)]).map(t=>({t,l:D.log[id(t)]||{}})).sort((a,b)=>(a.l.out||0)-(b.l.out||0));
  const first=lg.find(x=>x.l.in||x.l.out),last=lg[lg.length-1];if(first&&last&&last.l.out)L.push(`Ish vaqti: ${hm(new Date(first.l.in||first.l.out))} – ${hm(new Date(last.l.out))}`);
  if(lg.length){L.push('','Olinganlar:');lg.forEach(x=>L.push(`- ${x.t.k}${x.t.t?' ('+x.t.t+')':''}${x.l.in?' '+hm(new Date(x.l.in)):''}${x.l.out?'–'+hm(new Date(x.l.out)):''}`))}
+ if(D.km&&D.km.day===day&&D.km.st)L.push(`Yurilgan masofa: ${fmtKm(D.km.m)} (${hm(new Date(D.km.st))} – ${D.km.en?hm(new Date(D.km.en)):'davom etmoqda'})`);
  const iss=D.issues.filter(x=>x.day===day);if(iss.length){L.push('','Muammolar:');iss.forEach(x=>L.push(`- ${x.key}${x.t?' ('+x.t+')':''}: ${x.type}${x.text?' — '+x.text:''} [${hm(new Date(x.at))}]`))}
  const left=remaining();if(left.length){L.push('',`Olinmagan: ${left.map(t=>t.k).join(', ')}`)}
  const sk=D.T.filter(t=>D.skip[id(t)]);if(sk.length)L.push(`O'tkazib yuborilgan: ${sk.map(t=>t.k).join(', ')}`);
@@ -848,7 +871,7 @@ function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav
 function navView(anim){if(!rotOn||!pos||!map)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
  map.setView([pos.lat,pos.lon],navZ,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
  const el=meM&&meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${-rotA}deg)`}
-function startNav(){mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
+function startNav(){kmStart();mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
  if(!pos){toast('GPS kutilmoqda…');refresh();return}
  if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';exitRot();ovw=false;$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
  routeTo(tg);refresh()}
@@ -864,7 +887,7 @@ $('bCtr').addEventListener('click',()=>{if(mode==='nav'){if(rotOn){exitRot();ovw
   else{ovw=false;follow=true;enterRot()}return}
  follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
-$('bSet').addEventListener('click',()=>{$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
+$('bSet').addEventListener('click',()=>{kmInfo();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
 $('grab').addEventListener('click',()=>{const sh=$('sheet');if($('app').classList.contains('nav'))sh.classList.toggle('full');else sh.classList.toggle('mini')});
 const LK='marshrut-lite';function applyLite(){let on=false;try{on=localStorage.getItem(LK)==='1'}catch(e){}document.documentElement.classList.toggle('lite',on);return on}applyLite();
@@ -906,7 +929,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
  {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn?-rotA:pos.head)||0}deg)`}
  if(!D.plan&&!planning){sessReplan=true;makePlan(true)}else if(!sessReplan&&!planning&&mode!=='nav'){sessReplan=true;if(farFromPlan())makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi")}
- checkCams();
+ checkCams();kmTick();
  const now=Date.now();if(now-lastUI>3000){lastUI=now;refresh()}
  if(mode==='nav'&&nav&&nav.tg){const tg=target();if(tg.lat!==nav.tg.lat||tg.lon!==nav.tg.lon)startNav()}}
 function startGPS(){if(watch!==null)return;if(!navigator.geolocation){$('gps').textContent="GPS yo'q";return}
