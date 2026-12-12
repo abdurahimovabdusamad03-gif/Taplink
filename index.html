@@ -574,7 +574,7 @@ function initMap(){
  map.getContainer().addEventListener('click',e=>{const pb=e.target.closest('[data-p]');if(pb){const k=pb.closest('.tp').dataset.k,t=byId(k),a=pb.dataset.p;map.closePopup();if(!t)return;
   if(a==='edit'){openEdit(t);return}
   if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k];arrived=null;qCache=null;persist();refresh();toast('Qaytarildi')}else{unlockAudio();collect(t,false)}return}
-  if(a==='go'){unlockAudio();delete D.skip[k];D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];arrived=null;qCache=null;persist();refresh();startNav();return}}
+  if(a==='go'){unlockAudio();delete D.skip[k];D.pin=k;D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];arrived=null;qCache=null;persist();refresh();startNav();return}}
  const bb=e.target.closest('[data-delbad]');if(bb){D.bad=D.bad.filter(c=>c.id!==bb.dataset.delbad);persist();map.closePopup();drawCams();toast('Belgi o\'chirildi');return}const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
  map.fitBounds(L.latLngBounds(D.T.map(t=>[t.lat,t.lon]).concat([[D.fin.lat,D.fin.lon]])).pad(.05))}
 function drawPoints(){
@@ -604,14 +604,17 @@ function queue(){ /* ordered remaining: plan order, open shops first, closed one
  const op=ord.filter(t=>openState(t).open),cl=ord.filter(t=>!openState(t).open);
  qCache=op.concat(cl);qKey=key;return qCache}
 function target(){const q=queue();if(!q.length)return{fin:true,t:null,lat:D.fin.lat,lon:D.fin.lon};const t=q[0];return{t,lat:t.lat,lon:t.lon}}
-async function makePlan(force){
+let sessReplan=false;
+const farFromPlan=()=>pos&&(!D.planAt||geo(pos,D.planAt)>1200);
+async function makePlan(force,msg){
  if(planning)return;const rem=remaining();if(!rem.length){D.plan=[];qCache=null;return}
  if(!force&&D.plan&&rem.every(t=>D.plan.includes(id(t))))return;
  planning=true;toast("Eng qisqa yo'nalish tuzilmoqda…");
  const st=pos||rem[0];
- try{D.plan=(await roadPlan(st,rem,D.fin)).map(id);toast("Yo'nalish tuzildi")}
+ try{D.plan=(await roadPlan(st,rem,D.fin)).map(id);toast(msg||"Yo'nalish tuzildi")}
  catch(e){D.plan=localPlan(pos,rem,D.fin).map(id);toast("Internet sust: taxminiy yo'nalish tuzildi")}
- planning=false;qCache=null;persist();refresh()}
+ if(D.pin&&byId(D.pin)&&isLeft(byId(D.pin)))D.plan=[D.pin,...D.plan.filter(x=>x!==D.pin)];else delete D.pin;
+ if(pos)D.planAt={lat:pos.lat,lon:pos.lon};planning=false;qCache=null;persist();refresh()}
 
 /* ---------- navigation ---------- */
 const UZ={left:'chapga',right:"o'ngga",'slight left':'biroz chapga','slight right':"biroz o'ngga",'sharp left':'keskin chapga','sharp right':"keskin o'ngga",straight:"to'g'riga",uturn:'orqaga'};
@@ -711,7 +714,7 @@ function checkArrival(){
   const nt=info(tg.t).note;
   $('arr').innerHTML=`<b>Yetib keldingiz: kalit ${esc(tg.t.k)}</b>${tg.t.t?' · '+esc(tg.t.t):''}${nt?'<br>'+esc(nt):''}<br><span class="sm">${D.auto?'Pulni olib, joydan jilsangiz avtomatik "olindi" bo\'ladi.':'Pulni olgach "Olindi" ni bosing.'}</span>`;$('arr').classList.remove('hide')}}
 function logEv(t,w){const k=id(t);D.log[k]=D.log[k]||{};if(w==='in'&&!D.log[k].in)D.log[k].in=Date.now();if(w==='out')D.log[k].out=Date.now();persist()}
-function collect(t,auto){buzz(auto?[60,60,60]:40);D.done[id(t)]=true;D.day=today();logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
+function collect(t,auto){if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);D.done[id(t)]=true;D.day=today();logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
  toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();startNav()}
 
 /* ---------- UI ---------- */
@@ -744,7 +747,7 @@ function showOnMap(k){const t=byId(k),m=mk[k];if(!t||!m)return;$('pList').classL
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b){const li=e.target.closest('li');if(li)showOnMap(li.dataset.k);return}const k=b.closest('li').dataset.k,a=b.dataset.a;
  if(a==='edit'){openEdit(byId(k));return}
  if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k]}else{D.done[k]=true;D.log[k]=D.log[k]||{};D.log[k].out=Date.now()}D.day=today()}
- else{unlockAudio();delete D.skip[k];D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');$('lq').value='';arrived=null;qCache=null;persist();refresh();ovw=false;startNav();return}
+ else{unlockAudio();delete D.skip[k];D.pin=k;D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');$('lq').value='';arrived=null;qCache=null;persist();refresh();ovw=false;startNav();return}
  arrived=null;qCache=null;persist();refresh();renderList()});
 let editId=null;
 function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('eTms').value=i.tms||'';$('pEdit').classList.remove('hide')}
@@ -805,7 +808,7 @@ function startNav(){mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache
  if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';exitRot();ovw=false;$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
  routeTo(tg);refresh()}
 function stopNav(keep){mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
-$('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);startNav()});
+$('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);else if(farFromPlan())await makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi");startNav()});
 $('bBad').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}let pt={lat:pos.lat,lon:pos.lon};
  if(nav&&nav.g){const p=project();if(p.d<45){const want=p.along+30;let i=nav.cum.findIndex(c=>c>=want);if(i<0)i=nav.g.length-1;pt=nav.g[i]}}
  D.bad.push({id:'b'+Date.now(),lat:+pt.lat.toFixed(6),lon:+pt.lon.toFixed(6)});persist();drawCams();buzz([60,40,60]);toast("Belgilandi: bu yerda yo'l yo'q. Boshqa yo'l qidirilmoqda…");rerouteAt=0;if(mode==='nav'&&nav)routeTo(nav.tg)});
@@ -825,11 +828,11 @@ $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
 $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(D.voice)say('Ovoz yoqildi')});
 $('oCam').addEventListener('change',e=>{D.camWarn=e.target.checked;persist();if(D.camWarn){unlockAudio();beep(1)}});
 $('theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;D.theme=b.dataset.t;persist();applyTheme()});
-$('sPlan').addEventListener('click',async()=>{$('pSet').classList.add('hide');await makePlan(true);if(mode==='nav')startNav()});
+$('sPlan').addEventListener('click',async()=>{delete D.pin;$('pSet').classList.add('hide');await makePlan(true);if(mode==='nav')startNav()});
 $('sFin').addEventListener('click',()=>{if(!pos){toast('Avval GPS topilsin');return}D.fin={lat:pos.lat,lon:pos.lon};D.plan=null;qCache=null;persist();drawPoints();refresh();$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);toast('Pul topshirish joyi saqlandi')});
 $('sCams').addEventListener('click',()=>{toast('Kameralar yuklanmoqda…');loadCams(true)});
 $('sDay').addEventListener('click',()=>$('dayC').classList.remove('hide'));$('dayN').addEventListener('click',()=>$('dayC').classList.add('hide'));
-function newDay(){const before=snap(D);D.done={};D.skip={};D.log={};D.plan=null;D.day=today();D.issues=D.issues.filter(x=>Date.now()-x.at<14*864e5);
+function newDay(){const before=snap(D);D.done={};D.skip={};D.log={};D.plan=null;delete D.pin;delete D.planAt;D.day=today();D.issues=D.issues.filter(x=>Date.now()-x.at<14*864e5);
  const mid=new Date();mid.setHours(0,0,0,0);const after=snap(D);for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(before[k]!==after[k])D.mt[k]=Math.max(D.mt[k]||0,mid.getTime());
  PREV=after;qCache=null;arrived=null;persist()}
 $('dayY').addEventListener('click',()=>{newDay();$('dayC').classList.add('hide');$('pSet').classList.add('hide');$('arr').classList.add('hide');stopNav();toast('Yangi kun boshlandi')});
@@ -857,7 +860,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  checkArrival();updateNav();
  if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
  {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn?-rotA:pos.head)||0}deg)`}
- if(!D.plan&&!planning)makePlan(true);
+ if(!D.plan&&!planning){sessReplan=true;makePlan(true)}else if(!sessReplan&&!planning&&mode!=='nav'){sessReplan=true;if(farFromPlan())makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi")}
  checkCams();
  const now=Date.now();if(now-lastUI>3000){lastUI=now;refresh()}
  if(mode==='nav'&&nav&&nav.tg){const tg=target();if(tg.lat!==nav.tg.lat||tg.lon!==nav.tg.lon)startNav()}}
