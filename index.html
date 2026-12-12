@@ -189,6 +189,15 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  background:rgba(20,28,25,.72);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);box-shadow:0 8px 28px rgba(0,0,0,.3)}
 .leaflet-popup-content-wrapper{border-radius:16px}
 .leaflet-popup-content button{min-height:40px;margin-top:8px;background:var(--red);color:#fff;border-radius:12px}
+.km{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 11.5px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.03em;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);box-sizing:border-box;transition:transform .2s}
+.km.nx{transform:scale(1.35);border:3.5px solid #f5a800;box-shadow:0 0 0 3px rgba(245,168,0,.35),0 4px 10px rgba(0,0,0,.4)}
+.km.dn{opacity:.55;filter:grayscale(.85)}.km.sk{border-color:#e53935}
+.zs .km{transform:scale(.55)}.zs .km.nx{transform:scale(1)}
+.tp{min-width:210px;font-size:14px}.tp b{font-size:18px}.tp .sm{margin-top:2px}
+.tp .pb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.tp .pb button,.tp .pb a{min-height:42px;margin:0;border-radius:12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.tp .pb .g{grid-column:1/-1;background:linear-gradient(180deg,#22c483,#0b8f5c);color:#fff}
+.tp .pb .y{background:rgba(10,132,255,.12);color:#0a84ff}.tp .pb .e{background:rgba(120,130,125,.15);color:#1b2420}.tp .pb .o{background:linear-gradient(180deg,#ffd75e,#f5a800);color:#2a1d00;grid-column:1/-1}
 @media (orientation:landscape) and (min-width:700px){
  #map{left:0}
  #sheet{top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));left:calc(8px + env(safe-area-inset-left));right:auto;width:min(380px,40vw);max-height:none;display:flex;flex-direction:column}
@@ -557,18 +566,28 @@ const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],ht
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([D.T[0].lat,D.T[0].lon],13);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
- map.on('dragstart',()=>{follow=false});map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
+ map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
  camLayer=L.layerGroup().addTo(map);
- map.getContainer().addEventListener('click',e=>{const bb=e.target.closest('[data-delbad]');if(bb){D.bad=D.bad.filter(c=>c.id!==bb.dataset.delbad);persist();map.closePopup();drawCams();toast('Belgi o\'chirildi');return}const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
+ map.getContainer().addEventListener('click',e=>{const pb=e.target.closest('[data-p]');if(pb){const k=pb.closest('.tp').dataset.k,t=byId(k),a=pb.dataset.p;map.closePopup();if(!t)return;
+  if(a==='edit'){openEdit(t);return}
+  if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k];arrived=null;qCache=null;persist();refresh();toast('Qaytarildi')}else{unlockAudio();collect(t,false)}return}
+  if(a==='go'){unlockAudio();delete D.skip[k];D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];arrived=null;qCache=null;persist();refresh();startNav();return}}
+ const bb=e.target.closest('[data-delbad]');if(bb){D.bad=D.bad.filter(c=>c.id!==bb.dataset.delbad);persist();map.closePopup();drawCams();toast('Belgi o\'chirildi');return}const b=e.target.closest('[data-delcam]');if(!b)return;D.myCams=D.myCams.filter(c=>c.id!==b.dataset.delcam);persist();map.closePopup();drawCams();toast("Kamera o'chirildi")});
  map.fitBounds(L.latLngBounds(D.T.map(t=>[t.lat,t.lon]).concat([[D.fin.lat,D.fin.lon]])).pad(.05))}
 function drawPoints(){
  Object.values(mk).forEach(m=>m.remove());mk={};
- D.T.forEach(t=>{mk[id(t)]=L.circleMarker([t.lat,t.lon],{radius:8,weight:2.5,color:'#ffffff',fillColor:col(t.c)[0],fillOpacity:1}).addTo(map).bindTooltip('Kalit '+esc(t.k)+(t.t?' · '+esc(t.t):''),{direction:'top'})});
+ D.T.forEach(t=>{const m=L.marker([t.lat,t.lon],{icon:kmIcon(t,''),keyboard:false}).addTo(map);m._sig='';m.bindPopup(()=>tPop(t),{maxWidth:280,autoPanPaddingTopLeft:[10,80],autoPanPaddingBottomRight:[10,260]});mk[id(t)]=m});
  if(finM)finM.remove();finM=L.circleMarker([D.fin.lat,D.fin.lon],{radius:11,weight:4,color:'#fff',fillColor:'#10201a',fillOpacity:1}).addTo(map).bindTooltip('Pul topshirish',{permanent:true,direction:'right'})}
 function allCams(){return ((D.cams&&D.cams.list)||[]).concat(D.myCams)}
 function drawCams(){camLayer.clearLayers();(D.bad||[]).forEach(c=>{L.circleMarker([c.lat,c.lon],{radius:9,weight:3,color:'#fff',fillColor:'#111',fillOpacity:1}).addTo(camLayer).bindPopup(`<b>Yo'l yo'q</b><br><span style="font-size:12px">Bu joydan yo'l tuzilmaydi</span><br><button data-delbad="${esc(c.id)}">O'chirish</button>`)});allCams().forEach(c=>{const own=!!c.own;const m=L.circleMarker([c.lat,c.lon],{radius:6,weight:2,color:'#fff',fillColor:own?'#8e24aa':'#c62828',fillOpacity:1}).addTo(camLayer);
  m.bindPopup(`<b>Kamera</b>${c.mx?' · '+esc(c.mx)+' km/soat':''}${own?`<br><button data-delcam="${esc(c.id)}">O'chirish</button>`:'<br><span style="font-size:12px">OpenStreetMap</span>'}`)})}
-function styleMarkers(){const q=queue(),nx=q[0];D.T.forEach(t=>{const m=mk[id(t)];if(!m)return;const k=id(t),d=D.done[k]||D.skip[k],isN=nx===t;m.setStyle({fillColor:D.done[k]?'#9db3a7':D.skip[k]?'#e57373':col(t.c)[0],radius:isN?13:d?6:8,color:isN?'#f5a800':'#ffffff',weight:isN?5:2.5,fillOpacity:d?.6:1});if(isN)m.bringToFront()})}
+function txtCol(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#111':'#fff'}
+function kmIcon(t,cls){const c=col(t.c)[0];return L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:`<div class="km ${cls}" style="background:${c};color:${txtCol(c)}">${esc(String(t.k).slice(0,4))}</div>`})}
+function styleMarkers(){const q=queue(),nx=q[0];D.T.forEach(t=>{const m=mk[id(t)];if(!m)return;const k=id(t),cls=nx===t?'nx':D.done[k]?'dn':D.skip[k]?'sk':'';
+ if(m._sig!==cls){m._sig=cls;m.setIcon(kmIcon(t,cls));m.setZIndexOffset(cls==='nx'?900:cls?-100:0)}})}
+function tPop(t){const k=id(t),i=info(t),dn=D.done[k],sk=D.skip[k],ph=phoneOf(t);const meta=[col(t.c)[1]+' rangli'];if(pos)meta.push(fmt(geo(pos,t)));if(i.open||i.close)meta.push((i.open||'?')+'–'+(i.close||'?'));
+ return `<div class="tp" data-k="${esc(k)}"><b>Kalit ${esc(t.k)}</b>${t.t?' · '+esc(t.t):''}<div class="sm">${esc(meta.join(' · '))}</div>${i.note?`<div class="sm">${esc(i.note)}</div>`:''}${dn?'<div class="sm"><b style="font-size:14px;color:#10a56c">✓ Olingan</b></div>':sk?'<div class="sm" style="color:#e53935">O\'tkazib yuborilgan</div>':''}
+ <div class="pb">${dn?'':`<button class="g" data-p="go">Shu yerga borish</button>`}<a class="y" href="${yaLink(t)}" target="_blank" rel="noopener">Yandex</a><button class="e" data-p="edit">Ma'lumot</button>${ph?`<a class="y" href="tel:${esc(ph)}">Qo'ng'iroq</a>`:''}<button class="${dn||sk?'e':'o'}" data-p="done">${dn||sk?'Qaytarish':'✓ Olindi'}</button></div></div>`}
 
 /* ---------- state ---------- */
 let pos=null,nav=null,arrived=null,mode='idle',rerouteAt=0,offCount=0,planning=false,lastSpoken='';
