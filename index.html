@@ -157,6 +157,8 @@ li.skip{opacity:.7}li.skip .nm{color:var(--red)}
 .sm{font-size:13px;color:var(--mut)}
 .row2{display:flex;gap:6px;flex-wrap:wrap}
 li .row2{grid-column:2}
+li{cursor:pointer}.srch{position:sticky;top:0;z-index:3;padding:2px 0 8px;background:var(--bg)}
+.srch input{width:100%;box-sizing:border-box;min-height:50px;border-radius:16px;font-size:17px;padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 li .row2 button{min-height:40px;min-width:44px;padding:0 14px;border-radius:12px;font-size:14px}
 li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{color:#fff;background:linear-gradient(180deg,#22c483,#0b8f5c)}li.done .row2 button[data-a=done],li.skip .row2 button[data-a=done]{background:var(--line);color:inherit}
 @media (min-width:560px){li{grid-template-columns:44px minmax(0,1fr) auto}li .row2{grid-column:auto}}
@@ -304,8 +306,9 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 </div>
 
 <div class="panel hide" id="pList"><div class="ph"><b>Terminallar</b><button id="cList">Tayyor</button></div><div class="pb">
- <p class="sm">Tartib yo'l bo'yicha eng qisqa aylanishga qarab tuzilgan, yopiq do'konlar oxiriga suriladi. "Ma'lumot" bilan ochilish vaqti, telefon va izoh kiritasiz.</p>
- <ol id="list"></ol>
+ <div class="srch"><input id="lq" type="search" inputmode="search" placeholder="Kalit raqami yoki nomi bilan qidirish" autocomplete="off"></div>
+ <p class="sm">Kalitni bossangiz, xaritada ko'rsatiladi. "Borish" — shu kalitga yo'l boshlaydi.</p>
+ <ol id="list"></ol><p class="sm hide" id="lqNo">Bunday kalit topilmadi</p>
  <h3>Kalit ranglari</h3><div class="legend" id="leg"></div>
 </div></div>
 
@@ -730,13 +733,18 @@ function renderList(){
  const q=queue(),tg=target(),rest=D.T.filter(t=>!isLeft(t));let i=Object.keys(D.done).length+Object.keys(D.skip).length;
  const row=t=>{const k=id(t),dn=D.done[k],sk=D.skip[k],os=openState(t),inf=info(t);if(!dn&&!sk)i++;
   const meta=[esc(col(t.c)[1])];if(pos&&!dn&&!sk)meta.push(fmt(geo(pos,t)));if(inf.open||inf.close)meta.push((inf.open||'00:00')+'–'+(inf.close||'24:00')+(os.open?'':' <span class="closed">yopiq</span>'));if(sk)meta.push('<span class="closed">o\'tkazildi</span>');
-  return `<li class="${dn?'done':sk?'skip':''}${tg.t===t?' cur':''}" data-k="${esc(k)}"><div class="dot" style="background:${col(t.c)[0]}">${dn?'✓':sk?'!':i}</div><div><div class="nm">Kalit ${esc(t.k)}${t.t?` <small>· ${esc(t.t)}</small>`:''}</div><div class="sm">${meta.join(' · ')}</div>${inf.note?`<div class="sm">${esc(inf.note)}</div>`:''}</div><div class="row2">${dn||sk?'':`<button data-a="next">Keyingi</button>`}<button data-a="edit">Ma'lumot</button><button data-a="done" aria-label="Belgilash">${dn||sk?'↺':'✓'}</button></div></li>`};
- $('list').innerHTML=q.map(row).join('')+rest.map(row).join('');
+  return `<li class="${dn?'done':sk?'skip':''}${tg.t===t?' cur':''}" data-k="${esc(k)}" data-s="${esc((t.k+' '+(t.t||'')).toLowerCase())}"><div class="dot" style="background:${col(t.c)[0]}">${dn?'✓':sk?'!':i}</div><div><div class="nm">Kalit ${esc(t.k)}${t.t?` <small>· ${esc(t.t)}</small>`:''}</div><div class="sm">${meta.join(' · ')}</div>${inf.note?`<div class="sm">${esc(inf.note)}</div>`:''}</div><div class="row2">${dn||sk?'':`<button data-a="next">Borish</button>`}<button data-a="edit">Ma'lumot</button><button data-a="done" aria-label="Belgilash">${dn||sk?'↺':'✓'}</button></div></li>`};
+ $('list').innerHTML=q.map(row).join('')+rest.map(row).join('');filterList();
  const used=[...new Set(D.T.map(t=>t.c))];$('leg').innerHTML=used.map(c=>`<span><i class="sw" style="background:${col(c)[0]}"></i>${esc(col(c)[1])} (${D.T.filter(t=>t.c===c).length})</span>`).join('')}
-$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const k=b.closest('li').dataset.k,a=b.dataset.a;
+function filterList(){const v=$('lq').value.trim().toLowerCase();let n=0;$('list').querySelectorAll('li').forEach(li=>{const ok=!v||li.dataset.s.split(' ').some(w=>w.startsWith(v))||li.dataset.s.includes(v);li.classList.toggle('hide',!ok);if(ok)n++});$('lqNo').classList.toggle('hide',n>0)}
+$('lq').addEventListener('input',filterList);
+$('lq').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const v=[...$('list').querySelectorAll('li:not(.hide)')];if(v.length)showOnMap(v[0].dataset.k);$('lq').blur()});
+function showOnMap(k){const t=byId(k),m=mk[k];if(!t||!m)return;$('pList').classList.add('hide');$('lq').value='';
+ if(rotOn){exitRot();ovw=true;$('bCtr').classList.add('ov')}follow=false;map.setView([t.lat,t.lon],Math.max(map.getZoom(),16),{animate:false});setTimeout(()=>m.openPopup(),60)}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b){const li=e.target.closest('li');if(li)showOnMap(li.dataset.k);return}const k=b.closest('li').dataset.k,a=b.dataset.a;
  if(a==='edit'){openEdit(byId(k));return}
  if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k]}else{D.done[k]=true;D.log[k]=D.log[k]||{};D.log[k].out=Date.now()}D.day=today()}
- else{D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');if(mode==='nav'){qCache=null;startNav()}}
+ else{unlockAudio();delete D.skip[k];D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');$('lq').value='';arrived=null;qCache=null;persist();refresh();ovw=false;startNav();return}
  arrived=null;qCache=null;persist();refresh();renderList()});
 let editId=null;
 function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('eTms').value=i.tms||'';$('pEdit').classList.remove('hide')}
