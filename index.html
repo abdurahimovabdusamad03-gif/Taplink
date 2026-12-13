@@ -93,10 +93,10 @@ textarea{min-height:84px;resize:vertical}
 
 #bCtr.ov{background:var(--blue);color:#fff}
 #map{position:absolute;inset:0;background:#e5ebe8}
-.leaflet-tile-pane{filter:saturate(.82) brightness(1.03) contrast(.97)}
+.leaflet-tile{filter:saturate(.82) brightness(1.03) contrast(.97)}
 .night #map{background:#151c19}
-.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.7)}
-.leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.5)!important;border-radius:0 0 8px 0}
+.night .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.7)}
+.leaflet-control-attribution{pointer-events:none;font-size:9px;background:rgba(255,255,255,.5)!important;border-radius:0 0 8px 0}
 .leaflet-bottom{z-index:450!important;top:calc(2px + env(safe-area-inset-top));bottom:auto}.leaflet-right{right:auto;left:0}
 .glass{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gbrd);box-shadow:var(--sh),inset 0 1px 0 var(--ghi)}
 #ban{position:absolute;left:10px;right:auto;max-width:min(calc(100% - 86px),440px);top:calc(10px + env(safe-area-inset-top));z-index:500;color:#fff;border-radius:24px;padding:12px 18px 12px 12px;display:grid;grid-template-columns:56px minmax(0,auto);gap:4px 12px;align-items:center;
@@ -414,7 +414,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';new Uint8Array(u).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function derive(pin,salt){const k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function derive(pin,salt){const k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
 let KEY=null,SALT=null,D=null,saving=null,A=null,CK=null,TOK=null,PREV=null;
 async function saveLocalNow(){if(!KEY||!D)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const body=A?{v:2,D,A}:D;const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(body)));localStorage.setItem(VK,JSON.stringify({s:b64(SALT),i:b64(iv),c:b64(ct)}))}catch(e){toast('Saqlashda xato: telefon xotirasi to\'lgan bo\'lishi mumkin')}}
 function saveLocal(){clearTimeout(saving);saving=setTimeout(saveLocalNow,300)}
@@ -597,7 +597,7 @@ let map,mk={},meM=null,accC=null,routeL=null,finM=null,camLayer=null,follow=true
 const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],html:`<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${h||0}deg)"><circle cx="17" cy="17" r="15" fill="#1e88e5" stroke="#fff" stroke-width="3"/><path d="M17 7l6 15-6-3.5-6 3.5z" fill="#fff"/></svg>`});
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([D.T[0].lat,D.T[0].lon],13);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
  map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
  camLayer=L.layerGroup().addTo(map);
  map.getContainer().addEventListener('click',e=>{const pb=e.target.closest('[data-p]');if(pb){const k=pb.closest('.tp').dataset.k,t=byId(k),a=pb.dataset.p;map.closePopup();if(!t)return;
@@ -866,7 +866,7 @@ function carPt(){const W=$('app').clientWidth,H=$('app').clientHeight,sh=$('shee
 function mapBox(on){const el=$('map'),app=$('app'),car=$('car');
  if(on){const c=carPt(),T=tilt(),t=T*Math.PI/180,P=PERSP,dx=Math.max(c.x,c.W-c.x);
   const need=(h,up)=>{const u=up?h*P/Math.max(1,P*Math.cos(t)-h*Math.sin(t)):h*P/(P*Math.cos(t)+h*Math.sin(t));const f=up?(P+u*Math.sin(t))/P:Math.max(.3,(P-u*Math.sin(t))/P);return Math.hypot(u,dx*f)};
-  const r=Math.round(Math.min(2400,Math.max(need(c.y,true),need(c.H-c.y,false))*1.06+24));
+  const r=Math.round(Math.min(1300,Math.max(need(c.y,true),need(c.H-c.y,false))*1.06+24));
   Object.assign(el.style,{width:2*r+'px',height:2*r+'px',left:(c.x-r)+'px',top:(c.y-r)+'px',right:'auto',bottom:'auto'});
   app.style.perspective=T?P+'px':'';app.style.perspectiveOrigin=c.x+'px '+c.y+'px';car.style.left=c.x+'px';car.style.top=c.y+'px';app.classList.add('rot3d');applyTr()}
  else{el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';rotA=0;app.style.perspective='';app.classList.remove('rot3d')}
@@ -888,11 +888,11 @@ $('bFull').addEventListener('click',goFull);
 try{const bc=new BroadcastChannel('marshrut-tab'),me=Math.random();bc.postMessage({hi:me});bc.onmessage=e=>{if(!e.data||!e.data.hi||e.data.hi===me)return;
  if(mode==='nav')stopNav();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}
  if(!document.getElementById('dup')){const d=document.createElement('div');d.id='dup';d.innerHTML='<div><b>Marshrut boshqa oynada ochildi</b><p>Ikki oyna bir vaqtda ishlasa, GPS va belgilar chalkashadi. Bu oynani yoping.</p><button>Shu oynada davom etish</button></div>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}}catch(e){}
-function startNav(){kmStart();mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
+function startNav(){kmStart();try{sessionStorage.setItem('marshrut-nav','1')}catch(e){}mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
  if(!pos){toast('GPS kutilmoqda…');refresh();return}
  if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';exitRot();ovw=false;$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
  routeTo(tg);refresh()}
-function stopNav(keep){mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
+function stopNav(keep){try{sessionStorage.removeItem('marshrut-nav')}catch(e){}mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
 $('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(innerWidth>innerHeight&&innerWidth>=700)goFull();if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);else if(farFromPlan())await makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi");startNav()});
 $('bBad').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}let pt={lat:pos.lat,lon:pos.lon};
  if(nav&&nav.g){const p=project();if(p.d<45){const want=p.along+30;let i=nav.cum.findIndex(c=>c>=want);if(i<0)i=nav.g.length-1;pt=nav.g[i]}}
@@ -930,7 +930,7 @@ $('sExp').addEventListener('click',async()=>{try{const iv=crypto.getRandomValues
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Marshrut zaxira'});return}catch(e){if(e.name==='AbortError')return}}
  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Fayl yuklab olindi: '+name)}
  catch(e){toast('Faylni yaratib bo\'lmadi')}});
-function lockNow(){if(mode==='nav')stopNav();KEY=null;D=null;A=null;CK=null;TOK=null;PREV=null;arrived=null;qCache=null;document.querySelectorAll('.panel').forEach(p=>p.classList.add('hide'));show('lock')}
+function lockNow(){sessClear();if(mode==='nav')stopNav();KEY=null;D=null;A=null;CK=null;TOK=null;PREV=null;arrived=null;qCache=null;document.querySelectorAll('.panel').forEach(p=>p.classList.add('hide'));show('lock')}
 
 /* ---------- GPS ---------- */
 let watch=null,lastUI=0;
@@ -945,6 +945,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  checkArrival();updateNav();
  if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
  {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn?-rotA:pos.head)||0}deg)`}
+ if(resumeNav&&mode!=='nav'){resumeNav=false;sessReplan=true;startNav()}
  if(!D.plan&&!planning){sessReplan=true;makePlan(true)}else if(!sessReplan&&!planning&&mode!=='nav'){sessReplan=true;if(farFromPlan())makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi")}
  checkCams();kmTick();
  const now=Date.now();if(now-lastUI>3000){lastUI=now;refresh()}
@@ -952,9 +953,19 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
 function startGPS(){if(watch!==null)return;if(!navigator.geolocation){$('gps').textContent="GPS yo'q";return}
  watch=navigator.geolocation.watchPosition(onPos,e=>{if(!D)return;$('gps').textContent=e.code===1?"GPS ruxsati yo'q":"GPS signal yo'q";if(e.code===1){$('warn').textContent='Joylashuvga ruxsat bering: Sozlamalar → Maxfiylik → Joylashuv xizmatlari → Safari → "Ilova ishlatilganda". Keyin sahifani yangilang.';$('warn').classList.remove('hide')}},{enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now()}else{if(D&&hiddenAt&&Date.now()-hiddenAt>30*60*1000)lockNow();else if(D&&mode==='nav')keepAwake()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(D)sessTouch()}else{if(D&&hiddenAt&&Date.now()-hiddenAt>30*60*1000)lockNow();else if(D&&mode==='nav')keepAwake()}});
 setInterval(()=>{if(!D)return;applyTheme();qCache=null;refresh()},60000);
-function start(){
+const SK='marshrut-sess';
+async function sessSave(){try{if(!KEY)return;const raw=new Uint8Array(await crypto.subtle.exportKey('raw',KEY));sessionStorage.setItem(SK,JSON.stringify({k:b64(raw),t:Date.now()}))}catch(e){}}
+function sessTouch(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'null');if(o){o.t=Date.now();sessionStorage.setItem(SK,JSON.stringify(o))}}catch(e){}}
+function sessClear(){try{sessionStorage.removeItem(SK);sessionStorage.removeItem('marshrut-nav')}catch(e){}}
+setInterval(()=>{if(D)sessTouch()},20000);
+let resumeNav=false;
+async function sessResume(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'null'),v=vault();if(!o||!v||Date.now()-o.t>10*60*1000)return false;
+ SALT=unb64(v.s);KEY=await crypto.subtle.importKey('raw',unb64(o.k),{name:'AES-GCM'},true,['encrypt','decrypt']);
+ unpack(JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c)))));fixD();if(A){try{CK=await impK(unb64(A.ck))}catch(e){A=null}}
+ resumeNav=sessionStorage.getItem('marshrut-nav')==='1';start();return true}catch(e){KEY=null;D=null;sessClear();return false}}
+function start(){sessSave();
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();if(A)sync()}
@@ -962,7 +973,7 @@ function fixH(){let h=innerHeight;if(navigator.standalone){const a=Math.min(scre
 fixH();addEventListener('orientationchange',()=>setTimeout(fixH,300));document.addEventListener('focusout',()=>setTimeout(()=>{window.scrollTo(0,0);fixH()},100));
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{fixH();if(!map)return;if(rotOn){mapBox(true);navView(false)}else map.invalidateSize()},150)});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-show(vault()?'lock':'setup');
+show(vault()?'lock':'setup');if(vault())sessResume();
 }
 </script>
 </body>
