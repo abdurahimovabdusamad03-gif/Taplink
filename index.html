@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marshrut">
 <title>Marshrut</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="lib/leaflet.css">
 <style>
 /* Liquid glass: frosted translucent surfaces floating over the map */
@@ -111,6 +114,8 @@ textarea{min-height:84px;resize:vertical}
 .fab button{border-radius:50%;width:54px;height:54px;padding:0;color:var(--ink)}
 .fab button svg.i{width:24px;height:24px}
 #bCtr{color:var(--blue)}#bCam{color:var(--red)}
+#bFull{display:none;color:var(--acc)}html.canfs #bFull{display:grid}
+#dup{position:fixed;inset:0;z-index:5000;background:rgba(8,14,12,.94);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}#dup b{font-size:22px}#dup button{margin-top:16px;min-height:54px;padding:0 24px;border-radius:16px;background:linear-gradient(180deg,#22c483,#0b8f5c);color:#fff;font-size:17px}
 #bBad{display:none;color:#d14d00;flex-direction:column;gap:0;font-size:10px;font-weight:800;line-height:1}#bBad span{margin-top:2px}#app.nav #bBad{display:flex}.night #bBad{color:#ffb070}
 /* bottom sheet */
 #sheet{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:600;border-radius:30px;padding:8px 14px 14px;max-height:72vh;overflow:auto;transition:max-height .25s}
@@ -207,16 +212,18 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 .tp .pb .y{background:rgba(10,132,255,.12);color:#0a84ff}.tp .pb .e{background:rgba(120,130,125,.15);color:#1b2420}.tp .pb .o{background:linear-gradient(180deg,#ffd75e,#f5a800);color:#2a1d00;grid-column:1/-1}
 @media (orientation:landscape) and (min-width:700px){
  #map{left:0}
- #sheet{top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));left:calc(8px + env(safe-area-inset-left));right:auto;width:min(380px,40vw);max-height:none;display:flex;flex-direction:column}
+ #sheet{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:calc(8px + env(safe-area-inset-left));right:auto;width:min(400px,38vw);max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding:10px 14px 14px}
  #sheet .grab{display:none}
- #sheet .acts{margin-top:auto;padding-top:10px}
+ #sheet .acts{margin-top:12px}
+ #app.nav #sheet:not(.full) .cnt{display:flex}
+ .nbs{font-size:25px}.go,.ok{min-height:60px;font-size:19px}.tools .btn,.tools button{min-height:50px;font-size:16px}
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .nk,#app.nav #sheet:not(.full) .prog{display:revert}
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .acts{display:grid}#app.nav #sheet:not(.full) .nk{display:flex}
  #ban{max-width:none;right:76px}
  #nStop,#nOk{display:none}
- #ban,#cam{left:calc(min(380px,40vw) + 18px)}
- .leaflet-right{left:calc(min(380px,40vw) + 16px)}
- .toast{left:calc(50% + min(190px,20vw));bottom:24px}
+ #ban,#cam{left:calc(min(400px,38vw) + 18px)}
+ .leaflet-right{left:calc(min(400px,38vw) + 16px)}
+ .toast{left:calc(50% + min(200px,19vw));bottom:24px}
  .tk{font-size:23px}
 }
 @media (orientation:landscape) and (max-height:480px){.ti{font-size:13px}.nk{font-size:14px;padding:6px 8px}.tools button,.tools .btn{min-height:42px}.go,.ok{min-height:52px}#bd{font-size:26px}#bt{font-size:16px}.dot{width:48px;height:48px}}
@@ -236,6 +243,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/></symbol>
 <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
 <symbol id="ic-loc" viewBox="0 0 24 24"><path d="M12 2.5l7 18.5-7-3.8-7 3.8z" fill="currentColor"/></symbol>
+<symbol id="ic-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="ic-cam" viewBox="0 0 24 24"><path d="M3 8.5h3.5L8.5 5.5h7l2 3H21v11H3z"/><circle cx="12" cy="14" r="3.5"/></symbol>
 <symbol id="ic-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 <symbol id="ic-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
@@ -295,6 +303,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <button id="bSet" class="glass" aria-label="Sozlamalar"><svg class="i"><use href="#ic-gear"/></svg></button>
  <button id="bCtr" class="glass" aria-label="Markazga"><svg class="i"><use href="#ic-loc"/></svg></button>
  <button id="bCam" class="glass" aria-label="Kamera qo'shish"><svg class="i"><use href="#ic-cam"/></svg></button>
+ <button id="bFull" class="glass" aria-label="Butun ekran"><svg class="i"><use href="#ic-full"/></svg></button>
  <button id="bBad" class="glass" aria-label="Bu yerda yo'l yo'q"><svg class="i"><use href="#ic-warn"/></svg><span>Yo'l yo'q</span></button>
 </div>
 <div id="sheet" class="glass">
@@ -852,7 +861,7 @@ let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wake){
 let rotOn=false,rotA=0,navZ=17,ovw=false,mvA=null;
 const PERSP=1500;const tilt=()=>document.documentElement.classList.contains('lite')?0:40;
 function carPt(){const W=$('app').clientWidth,H=$('app').clientHeight,sh=$('sheet').getBoundingClientRect();
- if(sh.height>H*.8)return{x:Math.round((sh.right+W)/2),y:Math.round(H*.76),W,H};
+ if(W>H&&W>=700)return{x:Math.round((sh.right+W)/2),y:Math.round(H*.74),W,H};
  return{x:Math.round(W/2),y:Math.round(Math.max(H*.45,sh.top-Math.max(70,H*.11))),W,H}}
 function mapBox(on){const el=$('map'),app=$('app'),car=$('car');
  if(on){const c=carPt(),T=tilt(),t=T*Math.PI/180,P=PERSP,dx=Math.max(c.x,c.W-c.x);
@@ -871,12 +880,20 @@ function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav
 function navView(anim){if(!rotOn||!pos||!map)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
  map.setView([pos.lat,pos.lon],navZ,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
  const el=meM&&meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${-rotA}deg)`}
+const isStandalone=()=>navigator.standalone||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+function fsState(){const can=!!(document.fullscreenEnabled&&!isStandalone()&&!document.fullscreenElement);document.documentElement.classList.toggle('canfs',can)}
+function goFull(){try{if(document.fullscreenEnabled&&!document.fullscreenElement&&!isStandalone())document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{fsState();setTimeout(()=>{fixH();if(map){if(rotOn){mapBox(true);navView(false)}else map.invalidateSize()}},250)});fsState();
+$('bFull').addEventListener('click',goFull);
+try{const bc=new BroadcastChannel('marshrut-tab'),me=Math.random();bc.postMessage({hi:me});bc.onmessage=e=>{if(!e.data||!e.data.hi||e.data.hi===me)return;
+ if(mode==='nav')stopNav();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}
+ if(!document.getElementById('dup')){const d=document.createElement('div');d.id='dup';d.innerHTML='<div><b>Marshrut boshqa oynada ochildi</b><p>Ikki oyna bir vaqtda ishlasa, GPS va belgilar chalkashadi. Bu oynani yoping.</p><button>Shu oynada davom etish</button></div>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}}catch(e){}
 function startNav(){kmStart();mode='nav';follow=true;keepAwake();if(!ovw)enterRot();qCache=null;const tg=target();rerouteAt=0;nav=null;lastSpoken='';
  if(!pos){toast('GPS kutilmoqda…');refresh();return}
  if(!tg.fin&&geo(pos,tg)<40){arrived=null;mode='idle';exitRot();ovw=false;$('ban').classList.add('hide');$('app').classList.remove('nav');checkArrival();refresh();return}
  routeTo(tg);refresh()}
 function stopNav(keep){mode='idle';exitRot();ovw=false;$('sheet').classList.remove('full');nav=null;if(routeL){routeL.remove();routeL=null}$('ban').classList.add('hide');$('app').classList.remove('nav');$('warn').classList.add('hide');if(!keep)arrived=null;refresh()}
-$('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);else if(farFromPlan())await makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi");startNav()});
+$('bGo').addEventListener('click',async()=>{unlockAudio();if(mode==='nav'){stopNav();return}if(innerWidth>innerHeight&&innerWidth>=700)goFull();if(!D.plan||!remaining().every(t=>D.plan.includes(id(t))))await makePlan(true);else if(farFromPlan())await makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi");startNav()});
 $('bBad').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}let pt={lat:pos.lat,lon:pos.lon};
  if(nav&&nav.g){const p=project();if(p.d<45){const want=p.along+30;let i=nav.cum.findIndex(c=>c>=want);if(i<0)i=nav.g.length-1;pt=nav.g[i]}}
  D.bad.push({id:'b'+Date.now(),lat:+pt.lat.toFixed(6),lon:+pt.lon.toFixed(6)});persist();drawCams();buzz([60,40,60]);toast("Belgilandi: bu yerda yo'l yo'q. Boshqa yo'l qidirilmoqda…");rerouteAt=0;if(mode==='nav'&&nav)routeTo(nav.tg)});
