@@ -81,7 +81,7 @@ textarea{min-height:84px;resize:vertical}
 #nStop{width:52px;height:52px;padding:0;border-radius:16px;background:var(--soft);color:var(--red)}
 #nOk{height:52px;width:60px;padding:0;border-radius:16px;font-size:16px;background:linear-gradient(180deg,#ffd75e,#f5a800);color:#2a1d00;box-shadow:0 6px 16px rgba(245,168,0,.3)}
 .nbp{grid-column:1/-1;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.nbp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2fd9a0,#10a56c);transition:width 1s;border-radius:3px}
-#bn{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;background:rgba(0,0,0,.22);border-radius:12px;padding:5px 10px;margin-top:2px;width:max-content;max-width:100%}
+#bn{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:rgba(0,0,0,.22);border-radius:10px;padding:3px 8px;margin-top:1px;width:max-content;max-width:100%}
 #bn svg{width:26px;height:26px;flex:none}
 #app.nav #sheet:not(.full){padding:4px 12px 12px}
 #app.nav #sheet:not(.full) .cnt{display:none}
@@ -99,16 +99,23 @@ textarea{min-height:84px;resize:vertical}
 .leaflet-control-attribution{pointer-events:none;font-size:9px;background:rgba(255,255,255,.5)!important;border-radius:0 0 8px 0}
 .leaflet-bottom{z-index:450!important;top:calc(2px + env(safe-area-inset-top));bottom:auto}.leaflet-right{right:auto;left:0}
 .glass{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gbrd);box-shadow:var(--sh),inset 0 1px 0 var(--ghi)}
-#ban{position:absolute;left:10px;right:auto;max-width:min(calc(100% - 86px),440px);top:calc(10px + env(safe-area-inset-top));z-index:500;color:#fff;border-radius:24px;padding:12px 18px 12px 12px;display:grid;grid-template-columns:56px minmax(0,auto);gap:4px 12px;align-items:center;
+#ban{position:absolute;left:10px;right:auto;max-width:min(calc(100% - 86px),360px);top:calc(8px + env(safe-area-inset-top));z-index:500;color:#fff;border-radius:18px;padding:7px 14px 7px 8px;display:grid;grid-template-columns:38px minmax(0,auto);gap:2px 8px;align-items:center;
  background:linear-gradient(160deg,rgba(16,165,108,.88),rgba(8,110,72,.9));backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.25);box-shadow:0 12px 36px rgba(6,80,52,.4),inset 0 1px 0 rgba(255,255,255,.35)}
-#ban>svg{width:56px;height:56px}
-#bd{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em}
-#bt{font-size:18px;font-weight:700;line-height:1.2;margin-top:4px}
-#bs{font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ban>svg{width:38px;height:38px}
+#bd{font-size:24px;font-weight:800;line-height:1;letter-spacing:-.02em}
+#bt{font-size:14px;font-weight:700;line-height:1.15;margin-top:2px}
+#bs{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cam{position:absolute;left:10px;right:74px;top:calc(10px + env(safe-area-inset-top));z-index:550;color:#fff;border-radius:20px;padding:14px;font-size:19px;font-weight:800;text-align:center;
  background:linear-gradient(160deg,rgba(255,69,58,.92),rgba(200,30,30,.92));backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 12px 36px rgba(200,30,30,.45);animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{transform:scale(1.03)}}
-#app.nav #cam{top:calc(170px + env(safe-area-inset-top))}
+#app.nav #cam{top:calc(160px + env(safe-area-inset-top))}
+#spd{position:absolute;left:10px;top:42%;z-index:500;width:62px;height:62px;border-radius:50%;display:none;place-items:center;text-align:center;line-height:1;color:var(--ink)}
+#app.nav #spd{display:grid}#spd b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}#spd small{display:block;font-size:10px;font-weight:700;color:var(--mut);margin-top:1px}
+#spd.fast{color:#fff;background:linear-gradient(160deg,rgba(255,69,58,.92),rgba(200,30,30,.92))}#spd.fast small{color:#ffe0e0}
+#bPz{display:none;color:#b07800;flex-direction:column;gap:0;font-size:10px;font-weight:800;line-height:1}#bPz span{margin-top:2px}#app.kmon #bPz{display:flex}.night #bPz{color:#ffd75e}
+#pz{position:absolute;left:10px;right:76px;top:calc(8px + env(safe-area-inset-top));z-index:560;border-radius:20px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+#pz div{flex:1;min-width:0}#pz b{display:block;font-size:17px}#pz small{display:block;font-size:13px;color:var(--mut)}
+#pz button{min-height:48px;padding:0 16px;border-radius:14px;font-weight:800;background:linear-gradient(180deg,#22c483,#0b8f5c);color:#fff;white-space:nowrap}
 .fab{position:absolute;right:10px;z-index:500;display:grid;gap:10px;top:calc(12px + env(safe-area-inset-top))}
 #app.nav .fab{top:calc(12px + env(safe-area-inset-top))}
 .fab button{border-radius:50%;width:54px;height:54px;padding:0;color:var(--ink)}
@@ -219,7 +226,8 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  .nbs{font-size:25px}.go,.ok{min-height:60px;font-size:19px}.tools .btn,.tools button{min-height:50px;font-size:16px}
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .nk,#app.nav #sheet:not(.full) .prog{display:revert}
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .acts{display:grid}#app.nav #sheet:not(.full) .nk{display:flex}
- #ban{max-width:none;right:76px}
+ #ban{max-width:none;right:76px;padding:10px 18px 10px 12px;grid-template-columns:52px minmax(0,auto)}#ban>svg{width:52px;height:52px}#bd{font-size:32px}#bt{font-size:17px}#bs{font-size:14px}
+ #spd,#pz{left:calc(min(400px,38vw) + 18px)}#spd{top:40%;width:76px;height:76px}#spd b{font-size:30px}
  #nStop,#nOk{display:none}
  #ban,#cam{left:calc(min(400px,38vw) + 18px)}
  .leaflet-right{left:calc(min(400px,38vw) + 16px)}
@@ -235,6 +243,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="ic-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 <symbol id="ic-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
+<symbol id="ic-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
 <symbol id="ic-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="ic-warn" viewBox="0 0 24 24"><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.5h.01"/></symbol>
 <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M5.5 3.5h3.2l1.8 4.6-2.3 1.5a11.5 11.5 0 0 0 6.2 6.2l1.5-2.3 4.6 1.8v3.2a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2z"/></symbol>
@@ -298,6 +307,8 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <svg id="car" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#0a6fe0"/></linearGradient></defs><ellipse cx="32" cy="50" rx="15" ry="5" fill="rgba(0,0,0,.25)"/><path d="M32 6L52 52 32 42 12 52z" fill="url(#cg)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M32 6L32 42 52 52z" fill="rgba(0,0,0,.12)"/></svg>
 <div id="ban" class="hide"><svg viewBox="0 0 64 64" id="barr"></svg><div><div id="bd"></div><div id="bt"></div><div id="bs"></div></div><div id="bn" class="hide"></div></div>
 <div id="cam" class="hide"></div>
+<div id="spd" class="glass" aria-label="Tezlik"><div><b id="spdV">0</b><small>km/soat</small></div></div>
+<div id="pz" class="glass hide"><div><b>⏸ Pauza</b><small id="pzT"></small></div><button id="pzGo">Davom etish</button></div>
 <div class="fab">
  <button id="bList" class="glass" aria-label="Ro'yxat"><svg class="i"><use href="#ic-list"/></svg></button>
  <button id="bSet" class="glass" aria-label="Sozlamalar"><svg class="i"><use href="#ic-gear"/></svg></button>
@@ -305,6 +316,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <button id="bCam" class="glass" aria-label="Kamera qo'shish"><svg class="i"><use href="#ic-cam"/></svg></button>
  <button id="bFull" class="glass" aria-label="Butun ekran"><svg class="i"><use href="#ic-full"/></svg></button>
  <button id="bBad" class="glass" aria-label="Bu yerda yo'l yo'q"><svg class="i"><use href="#ic-warn"/></svg><span>Yo'l yo'q</span></button>
+ <button id="bPz" class="glass" aria-label="Pauza"><svg class="i"><use href="#ic-pause"/></svg><span>Pauza</span></button>
 </div>
 <div id="sheet" class="glass">
  <button class="grab" id="grab" aria-label="Panelni kattalashtirish yoki kichraytirish"></button>
@@ -768,15 +780,24 @@ $('bCam').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');ret
 /* ---------- odometer ---------- */
 const fmtKm=m=>(m/1000).toFixed(1)+' km';let kmSavedAt=0;
 function KM(){const t=today();if(!D.km||D.km.day!==t){if(D.km&&D.km.m>0){D.kmHist=(D.kmHist||[]).filter(h=>h.day!==D.km.day).concat([{day:D.km.day,m:Math.round(D.km.m),st:D.km.st,en:D.km.en}]).slice(-60)}D.km={day:t,m:0,st:null,en:null,last:null}}return D.km}
-function kmStart(){const k=KM();if(k.st&&!k.en)return;if(!k.st)k.st=Date.now();k.en=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal()}
+function kmStart(){const k=KM();if(k.pz){pzEnd();return}if(k.st&&!k.en)return;if(!k.st)k.st=Date.now();k.en=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal()}
 function kmSave(){if(Date.now()-kmSavedAt>20000){kmSavedAt=Date.now();saveLocal()}}
 async function kmGap(a,b,d){let add=d*1.3;try{const j=await fetchJSON(`${OSRM}/route/v1/driving/${a.lon.toFixed(6)},${a.lat.toFixed(6)};${b.lon.toFixed(6)},${b.lat.toFixed(6)}?overview=false`,{},10000);if(j.code==='Ok'&&j.routes&&j.routes[0])add=Math.min(j.routes[0].distance,d*2.5)}catch(e){}
- const k=D&&D.km;if(k&&k.st&&!k.en){k.m+=add;kmSavedAt=0;kmSave()}}
-function kmTick(){const k=D.km;if(!k||k.day!==today()||!k.st||k.en||!pos||pos.acc>35)return;const p={lat:pos.lat,lon:pos.lon,t:Date.now()};if(!k.last){k.last=p;return}
+ const k=D&&D.km;if(k&&k.st&&!k.en&&!k.pz){k.m+=add;kmSavedAt=0;kmSave()}}
+function kmTick(){const k=D.km;if(!k||k.day!==today()||!k.st||k.en||k.pz||!pos||pos.acc>35)return;const p={lat:pos.lat,lon:pos.lon,t:Date.now()};if(!k.last){k.last=p;return}
  const d=geo(k.last,p),dt=Math.max(1,(p.t-k.last.t)/1000);if(d<Math.max(12,pos.acc*.8))return;
  const a=k.last;k.last=p;if(dt>60&&d>300){kmGap(a,p,d);return}if(d/dt>60)return;k.m+=d;kmSave()}
-function kmStop(silent){const k=KM();if(!k.st||k.en)return;k.en=Date.now();saveLocal();if(!silent)toast('Bugun yurilgan masofa: '+fmtKm(k.m))}
-function kmInfo(){const k=KM();const L=[];L.push(k.st?`Bugun: ${fmtKm(k.m)}`+` (${hm(new Date(k.st))} – ${k.en?hm(new Date(k.en)):'hisoblanmoqda…'})`:"Bugun: hali boshlanmagan (\"Ketdik\" bosilganda boshlanadi)");
+function kmStop(silent){const k=KM();if(!k.st||k.en)return;if(k.pz)pzEnd(true);k.en=Date.now();saveLocal();if(!silent)toast('Bugun yurilgan masofa: '+fmtKm(k.m))}
+const fmtDur=ms=>{const m=Math.round(ms/60000);return m<60?m+' daq':Math.floor(m/60)+' soat '+(m%60)+' daq'};
+function pzMs(k){return (k.pt||0)+(k.pz?Date.now()-k.pz:0)}
+function pzStart(){const k=KM();if(!k.st||k.en||k.pz)return;if(mode==='nav')stopNav();k.pz=Date.now();k.last=null;saveLocal();pzShow();refresh();toast('Pauza: km hisoblanmaydi. Ishga qaytganda «Davom etish» ni bosing')}
+function pzEnd(quiet){const k=KM();if(!k.pz)return;k.pt=(k.pt||0)+(Date.now()-k.pz);k.pz=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal();pzShow();if(!quiet)toast('Davom etilmoqda. Km yana hisoblanadi')}
+let pzTm=null;
+function pzShow(){const k=D&&D.km,on=!!(k&&k.day===today()&&k.pz);$('pz').classList.toggle('hide',!on);clearInterval(pzTm);pzTm=null;
+ if(on){const u=()=>{$('pzT').textContent=`${hm(new Date(k.pz))} dan · ${fmtDur(Date.now()-k.pz)} · ishda ${fmtKm(k.m)}`};u();pzTm=setInterval(u,30000)}}
+$('bPz').addEventListener('click',pzStart);
+$('pzGo').addEventListener('click',()=>{pzEnd();$('bGo').click()});
+function kmInfo(){const k=KM();const L=[];L.push(k.st?`Bugun: ${fmtKm(k.m)}`+` (${hm(new Date(k.st))} – ${k.en?hm(new Date(k.en)):k.pz?'pauzada':'hisoblanmoqda…'})`+(pzMs(k)>60000?` · pauza ${fmtDur(pzMs(k))}`:''):"Bugun: hali boshlanmagan (\"Ketdik\" bosilganda boshlanadi)");
  const h=(D.kmHist||[]).slice(-7).reverse();$('kmTxt').innerHTML=esc(L[0])+(h.length?'<span class="kmh">'+h.map(x=>{const p=x.day.split('-');return esc(`${p[2].padStart(2,'0')}.${p[1].padStart(2,'0')}: ${fmtKm(x.m)}`)}).join('<br>')+'</span>':'');
  $('kmStop').classList.toggle('hide',!(k.st&&!k.en))}
 $('kmStop').addEventListener('click',()=>{kmStop();kmInfo();$('rep').textContent=report();refresh()});
@@ -800,7 +821,7 @@ function collect(t,auto){if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);
 /* ---------- UI ---------- */
 let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2600)}
 const yaLink=p=>`https://yandex.ru/maps/?rtext=~${p.lat}%2C${p.lon}&rtt=auto`;
-function refresh(){
+function refresh(){if(D&&D.km){const k=D.km;$('app').classList.toggle('kmon',!!(k.day===today()&&k.st&&!k.en&&!k.pz))}
  if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'')+(D.km&&D.km.day===today()&&D.km.st?` · ${fmtKm(D.km.m)}`:'');$('pg').style.width=(n/tot*100)+'%';
  const q=queue(),tg=target();$('bYa').href=yaLink(tg);
  if(tg.fin){$('tdot').style.background='#10201a';$('tdot').style.color='#fff';$('tdot').textContent='₸';$('tk').textContent='Pul topshirish';$('ti').textContent='Hamma terminallar tugadi'+(pos?' · '+fmt(geo(pos,tg)):'');$('bOk').classList.add('hide');$('bIss').classList.add('hide');$('bTms').classList.add('hide');$('bCall').classList.add('hide');$('nk').classList.add('hide')}
@@ -944,7 +965,7 @@ function report(){const d=new Date(),day=today();const L=[`Hisobot ${String(d.ge
  const lg=D.T.filter(t=>D.done[id(t)]).map(t=>({t,l:D.log[id(t)]||{}})).sort((a,b)=>(a.l.out||0)-(b.l.out||0));
  const first=lg.find(x=>x.l.in||x.l.out),last=lg[lg.length-1];if(first&&last&&last.l.out)L.push(`Ish vaqti: ${hm(new Date(first.l.in||first.l.out))} – ${hm(new Date(last.l.out))}`);
  if(lg.length){L.push('','Olinganlar:');lg.forEach(x=>L.push(`- ${x.t.k}${x.t.t?' ('+x.t.t+')':''}${x.l.in?' '+hm(new Date(x.l.in)):''}${x.l.out?'–'+hm(new Date(x.l.out)):''}`))}
- if(D.km&&D.km.day===day&&D.km.st)L.push(`Yurilgan masofa: ${fmtKm(D.km.m)} (${hm(new Date(D.km.st))} – ${D.km.en?hm(new Date(D.km.en)):'davom etmoqda'})`);
+ if(D.km&&D.km.day===day&&D.km.st)L.push(`Yurilgan masofa: ${fmtKm(D.km.m)} (${hm(new Date(D.km.st))} – ${D.km.en?hm(new Date(D.km.en)):'davom etmoqda'})`+(pzMs(D.km)>60000?`, pauza ${fmtDur(pzMs(D.km))} (hisobga olinmagan)`:''));
  const iss=D.issues.filter(x=>x.day===day);if(iss.length){L.push('','Muammolar:');iss.forEach(x=>L.push(`- ${x.key}${x.t?' ('+x.t+')':''}: ${x.type}${x.text?' — '+x.text:''} [${hm(new Date(x.at))}]`))}
  const left=remaining();if(left.length){L.push('',`Olinmagan: ${left.map(t=>t.k).join(', ')}`)}
  const sk=D.T.filter(t=>D.skip[id(t)]);if(sk.length)L.push(`O'tkazib yuborilgan: ${sk.map(t=>t.k).join(', ')}`);
@@ -1027,9 +1048,12 @@ function lockNow(){sessClear();if(mode==='nav')stopNav();KEY=null;D=null;A=null;
 
 /* ---------- GPS ---------- */
 let watch=null,lastUI=0;
+let spdA=null;
 function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.heading>=0&&(c.speed||0)>1)?c.heading:(pos&&pos.head);
  const here={lat:c.latitude,lon:c.longitude};if(!mvA)mvA=here;else if(geo(mvA,here)>12&&c.accuracy<40){if(h==null||!((c.speed||0)>1))h=bearing(mvA,here);mvA=here}
- pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,head:h??null,spd:c.speed||0};
+ let sp=c.speed!=null&&c.speed>=0?c.speed:null;const tN=Date.now();if(sp==null&&spdA&&c.accuracy<40){const dt=(tN-spdA.t)/1000;if(dt>0.5&&dt<8)sp=geo(spdA,here)/dt}if(c.accuracy<40)spdA={...here,t:tN};
+ pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,head:h??null,spd:sp||0};
+ {const v=Math.round((sp||0)*3.6);$('spdV').textContent=v<3?0:v;$('spd').classList.toggle('fast',v>70)}
  if(!D||!map)return;
  $('gps').textContent='GPS ±'+Math.round(c.accuracy)+' m';
  {const w=$('warn'),bad=c.accuracy>35;if(mode==='nav'&&bad){w.textContent=`GPS aniq emas (±${Math.round(c.accuracy)} m): joylashuv noto'g'ri bo'lishi mumkin. Xaritaga emas, yo'lga qarang.`;w.dataset.gps='1';w.classList.remove('hide')}else if(w.dataset.gps){delete w.dataset.gps;w.classList.add('hide')}}
@@ -1061,7 +1085,7 @@ async function sessResume(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'
 function start(){sessSave();
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
- applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();if(A)sync()}
+ applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();pzShow();if(A)sync()}
 function fixH(){let h=innerHeight;if(navigator.standalone){const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);h=Math.max(h,innerWidth>innerHeight?a:b)}document.documentElement.style.setProperty('--appH',h+'px')}
 fixH();addEventListener('orientationchange',()=>setTimeout(fixH,300));document.addEventListener('focusout',()=>setTimeout(()=>{window.scrollTo(0,0);fixH()},100));
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{fixH();if(!map)return;if(rotOn){mapBox(true);navView(false)}else map.invalidateSize()},150)});
