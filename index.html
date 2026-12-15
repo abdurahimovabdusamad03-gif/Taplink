@@ -320,7 +320,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 </div>
 
 <div class="panel hide" id="pList"><div class="ph"><b>Terminallar</b><button id="cList">Tayyor</button></div><div class="pb">
- <div class="two"><button class="addT" id="bAddT">+ Yangi terminal</button><button class="addT" id="bImp">📂 Fayldan qo'shish</button></div><input type="file" id="impF" accept=".kmz,.kml,.gpx,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/gpx+xml,application/octet-stream" class="hide">
+ <div class="two"><button class="addT" id="bAddT">+ Yangi terminal</button><button class="addT" id="bImp">📂 Fayldan qo'shish</button></div><button class="addT" id="bPh" style="width:100%;margin-top:8px">📞 Do'kon telefonlarini qo'shish (Telegram matnidan)</button><input type="file" id="impF" accept=".kmz,.kml,.gpx,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/gpx+xml,application/octet-stream" class="hide">
  <div class="srch"><input id="lq" type="search" inputmode="search" placeholder="Kalit raqami yoki nomi bilan qidirish" autocomplete="off"></div>
  <p class="sm">Kalitni bossangiz, xaritada ko'rsatiladi. "Borish" — shu kalitga yo'l boshlaydi.</p>
  <ol id="list"></ol><p class="sm hide" id="lqNo">Bunday kalit topilmadi</p>
@@ -348,6 +348,12 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <label class="opt hide" id="impMvL"><input type="checkbox" id="impMv" checked><span id="impMvT"></span></label>
  <button class="pri" id="impGo">Qo'shish</button>
  <p class="sm">Bugungi "olindi" belgilari, ish vaqti, telefon va izohlar o'zgarmaydi.</p>
+</div></div></div>
+<div class="panel hide" id="pPh"><div class="ph"><b>Do'kon telefonlari</b><button id="cPh">Bekor</button></div><div class="pb"><div class="form">
+ <label>Telegramdagi xabarlarni nusxalab shu yerga joylang<textarea id="phTa" rows="8" placeholder="908694131&#10;281 kalit paynet&#10;&#10;PAYNET 439 KALIT&#10;712050385"></textarea></label>
+ <div class="rep" id="phTxt"></div>
+ <button class="pri" id="phGo" disabled>Saqlash</button>
+ <p class="sm">Har bir xabardagi «… kalit» raqami terminal kaliti, 9 xonali raqam esa do'konchining telefoni deb olinadi.</p>
 </div></div></div>
 <div class="panel hide" id="pAdd"><div class="ph"><b>Yangi terminal</b><button id="cAdd">Bekor</button></div><div class="pb"><form class="form" id="fAdd">
  <label>Joylashuv: maps.me havolasi yoki koordinata<textarea id="aLoc" rows="3" placeholder="https://maps.me/link/ge0/… yoki 41.2501, 69.1911"></textarea></label>
@@ -432,18 +438,32 @@ function saveLocal(){clearTimeout(saving);saving=setTimeout(saveLocalNow,300)}
 function persist(){if(D)mark();saveLocal();if(A)schedSync()}
 function unpack(o){if(o&&o.v===2&&o.D){D=o.D;A=o.A||null}else{D=o;A=null}}
 function vault(){try{return JSON.parse(localStorage.getItem(VK)||'null')}catch(e){return null}}
+const PH_RE=/\+?\d[\d ()-]{7,17}\d/g;
+function phNorm(x){let d=String(x||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('998'))d=d.slice(3);return d.length===9?d:''}
+const phShow=d=>d&&d.length===9?`+998 ${d.slice(0,2)} ${d.slice(2,5)} ${d.slice(5,7)} ${d.slice(7)}`:d;
+function phonesIn(str){const r=[];String(str||'').replace(PH_RE,(m,o)=>{const d=phNorm(m);if(d)r.push({d,i:o,n:m.length});return m});return r}
+const KEY_RE=/(\d{1,5})\s*-?\s*kalit\w*|kalit\w*\s*[-:№#]?\s*(\d{1,5})/gi;
+function parseName(name,desc){let s=String(name||'').replace(/\s+/g,' ').trim(),phone='';
+ for(const p of phonesIn(s)){if(!phone)phone=p.d}s=s.replace(PH_RE,m=>phNorm(m)?' ':m);
+ if(!phone)for(const p of phonesIn(desc)){phone=p.d;break}
+ let k='';KEY_RE.lastIndex=0;const km=KEY_RE.exec(s);
+ if(km){k=km[1]||km[2];s=s.slice(0,km.index)+' '+s.slice(km.index+km[0].length)}
+ else{const m=s.trim().match(/^(\d+)[.)\s-]*(.*)$/);if(m){k=m[1];s=m[2]}}
+ s=s.replace(/\bkalit\w*\b/gi,' ').replace(/\s+/g,' ').replace(/^[\s.,;:)\-–]+|[\s.,;:(\-–]+$/g,'').trim();
+ if(!k){k=s;s=''}return{k,t:s,phone}}
 async function readFile(f){
  if(!f)throw new Error('Fayl tanlanmagan');let txt;const buf=await f.arrayBuffer();const u=new Uint8Array(buf);
  if(u[0]===0x50&&u[1]===0x4b){const z=await JSZip.loadAsync(buf);const k=Object.keys(z.files).find(n=>/\.kml$/i.test(n));if(!k)throw new Error('KMZ ichida KML topilmadi');txt=await z.files[k].async('string')}else txt=td.decode(buf);
  const x=new DOMParser().parseFromString(txt,'application/xml');const out=[];
  for(const p of x.getElementsByTagName('Placemark')){const c=p.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0];if(!c)continue;
   const [lon,lat]=c.textContent.trim().split(',').map(Number);if(!isFinite(lat)||!isFinite(lon))continue;
-  const name=(p.getElementsByTagName('name')[0]?.textContent||'').trim();const m=name.match(/^(\d+)[.\s]*(.*)$/);
+  const nm=parseName(p.getElementsByTagName('name')[0]?.textContent,(p.getElementsByTagName('description')[0]?.textContent||'').replace(/<[^>]*>/g,' '));
   const st=(p.getElementsByTagName('styleUrl')[0]?.textContent||'').replace(/^#?placemark-/,'').replace('#','');
-  out.push({k:m?m[1]:name,t:m?m[2].trim():'',c:st,lat,lon})}
+  out.push({k:nm.k,t:nm.t,phone:nm.phone,c:st,lat,lon})}
  if(!out.length)for(const w of x.getElementsByTagName('wpt')){const lat=+w.getAttribute('lat'),lon=+w.getAttribute('lon');if(!isFinite(lat)||!isFinite(lon))continue;
-  const name=(w.getElementsByTagName('name')[0]?.textContent||'').trim();const m=name.match(/^(\d+)[.\s]*(.*)$/);out.push({k:m?m[1]:name,t:m?m[2].trim():'',c:'',lat,lon})}
+  const nm=parseName(w.getElementsByTagName('name')[0]?.textContent,w.getElementsByTagName('desc')[0]?.textContent);out.push({k:nm.k,t:nm.t,phone:nm.phone,c:'',lat,lon})}
  if(!out.length)throw new Error('Faylda nuqtalar topilmadi');return out}
+function phonesToInfo(pts){for(const p of pts){if(p.phone){const k=p.k+'|'+p.lat+'|'+p.lon;D.info[k]={...(D.info[k]||{}),phone:phShow(p.phone)}}delete p.phone}}
 function show(id){for(const s of ['setup','lock','app'])$(s).classList.toggle('hide',s!==id);if(id==='lock'){$('pin').value='';drawDots()}}
 function drawDots(){const n=$('pin').value.length;$('dots').innerHTML=Array.from({length:Math.max(4,n)},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}
 function padKey(k){const p=$('pin');if(k==='del')p.value=p.value.slice(0,-1);else if(/^\d$/.test(k)&&p.value.length<12)p.value+=k;$('eLock').textContent='';drawDots()}
@@ -464,7 +484,7 @@ $('fSetup').addEventListener('submit',async e=>{e.preventDefault();const er=$('e
   if(!D||!Array.isArray(D.T)){er.textContent='Fayl noto\'g\'ri';return}fixD();persist();$('p1').value='';er.textContent='';start();return}
  const a=$('p1').value,b=$('p2').value;if(!/^\d{4,}$/.test(a)){er.textContent="PIN kamida 4 ta raqam bo'lsin";return}if(a!==b){er.textContent='PIN lar bir xil emas';return}
  try{er.textContent='Yuklanmoqda…';const T=await readFile($('file').files[0]);SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(a,SALT);
-  A=null;CK=null;D={T,day:today(),plan:null};fixD();persist();$('p1').value=$('p2').value='';er.textContent='';start()}catch(x){er.textContent=x.message||'Xato'}});
+  A=null;CK=null;D={T,day:today(),plan:null};fixD();phonesToInfo(D.T);persist();$('p1').value=$('p2').value='';er.textContent='';start()}catch(x){er.textContent=x.message||'Xato'}});
 $('fLock').addEventListener('submit',async e=>{e.preventDefault();const er=$('eLock');if($('pin').value.length<4){er.textContent='PIN kamida 4 raqam';return}er.textContent='Tekshirilmoqda…';const v=vault();
  if(!v){location.reload();return}
  try{SALT=unb64(v.s);KEY=await derive($('pin').value,SALT);unpack(JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c)))))}
@@ -546,7 +566,7 @@ $('fNew').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
  if(!pinOk($('nPin').value,$('nPin2').value,er))return;
  busy=true;er.textContent='Yaratilmoqda…';
  try{const T=await readFile($('nFile').files[0]);await linkAccount(u,pw,true);
-  D=fixObj({T,day:today(),plan:null});stampAll();SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive($('nPin').value,SALT);await saveLocalNow();
+  D=fixObj({T,day:today(),plan:null});phonesToInfo(D.T);stampAll();SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive($('nPin').value,SALT);await saveLocalNow();
   try{await putDoc(null);lastSync=Date.now()}catch(x){}
   ['nP','nP2','nPin','nPin2'].forEach(i=>$(i).value='');er.textContent='';start()}
  catch(x){er.textContent=x.message}finally{busy=false}});
@@ -572,7 +592,7 @@ const fmt=m=>m<1000?(m<100?Math.round(m/5)*5:Math.round(m/10)*10)+' m':(m/1000).
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const byId=v=>D.T.find(t=>id(t)===v);
 const info=t=>D.info[id(t)]||{};
-const phoneOf=t=>(info(t).phone||'').replace(/[^\d+]/g,'');
+const phoneOf=t=>{const r=(info(t).phone||'').replace(/[^\d+]/g,'');return /^\d{9}$/.test(r)?'+998'+r:r};
 const mins=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?(+m[1])*60+(+m[2]):null};
 function openState(t){const i=info(t),o=mins(i.open),c=mins(i.close);if(o==null&&c==null)return{open:true};
  const d=new Date(),n=d.getHours()*60+d.getMinutes();const O=o??0,C=c??1440;
@@ -853,24 +873,50 @@ const aCn=()=>{const v=(document.querySelector('#aCols input:checked')||{}).valu
 $('cAdd').addEventListener('click',()=>$('pAdd').classList.add('hide'));
 $('aLoc').addEventListener('input',()=>{addP=parseLoc($('aLoc').value);if(addP&&addP.name&&!$('aN').value)$('aN').value=addP.name.slice(0,40);showAddLoc()});
 $('aHere').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}addP={lat:+pos.lat.toFixed(6),lon:+pos.lon.toFixed(6),name:''};$('aLoc').value=addP.lat+', '+addP.lon;showAddLoc()});
+/* ---- phones from pasted chat ---- */
+const CHAT_HDR=/^[^\n\[\]]{0,60}\[[^\]\n]*\d{1,2}:\d{2}[^\]\n]*\]\s*$/gm;
+function parseChat(txt){txt=String(txt||'').replace(/\r/g,'');const blocks=txt.split(CHAT_HDR).filter(b=>b.trim());const pairs=[];
+ for(const b of blocks){const ev=[];KEY_RE.lastIndex=0;let m;const used=[];
+  while((m=KEY_RE.exec(b))){ev.push({i:m.index,k:m[1]||m[2]});used.push([m.index,m.index+m[0].length])}
+  for(const p of phonesIn(b))if(!used.some(([a,z])=>p.i<z&&p.i+p.n>a))ev.push({i:p.i,ph:p.d});
+  ev.sort((a,b)=>a.i-b.i);let k=null,ph=null;
+  for(const e of ev){if(e.k){if(k&&!ph){}k=e.k}else ph=e.ph;if(k&&ph){pairs.push({k,ph});k=ph=null}}}
+ const seen=new Map();for(const p of pairs)seen.set(p.k,p.ph);return [...seen].map(([k,ph])=>({k,ph}))}
+let phPlan=null;
+function phPreview(){const pr=parseChat($('phTa').value);const ok=[],miss=[],same=[];
+ for(const p of pr){const ts=D.T.filter(t=>String(t.k)===p.k);if(!ts.length){miss.push(p);continue}
+  for(const t of ts){const cur=phNorm(info(t).phone);if(cur===p.ph)same.push(p);else ok.push({t,ph:p.ph,old:cur})}}
+ phPlan=ok;const L=[];
+ if(!pr.length)L.push($('phTa').value.trim()?"Kalit va telefon juftligi topilmadi. Xabarda «281 kalit» va 9 xonali raqam bo'lsin.":'');
+ else{L.push(`Topildi: ${pr.length} ta kalit–telefon`);
+  ok.forEach(x=>L.push(`✓ ${x.t.k}${x.t.t?' '+x.t.t:''} → ${phShow(x.ph)}${x.old?' (eskisi '+phShow(x.old)+' almashadi)':''}`));
+  if(same.length)L.push(`Allaqachon kiritilgan: ${same.map(p=>p.k).join(', ')}`);
+  if(miss.length)L.push(`⚠ Ro'yxatda bunday kalit yo'q: ${miss.map(p=>p.k+' ('+phShow(p.ph)+')').join(', ')}`)}
+ $('phTxt').textContent=L.join('\n');$('phTxt').classList.toggle('hide',!L.join(''));$('phGo').disabled=!ok.length;$('phGo').textContent=ok.length?`Saqlash (${ok.length} ta)`:'Saqlash'}
+$('bPh').addEventListener('click',()=>{$('phTa').value='';phPreview();$('pPh').classList.remove('hide');setTimeout(()=>$('phTa').focus(),50)});
+$('cPh').addEventListener('click',()=>{$('pPh').classList.add('hide');phPlan=null});
+$('phTa').addEventListener('input',phPreview);
+$('phGo').addEventListener('click',()=>{if(!phPlan||!phPlan.length)return;for(const x of phPlan){const k=id(x.t);D.info[k]={...(D.info[k]||{}),phone:phShow(x.ph)}}
+ const n=phPlan.length;phPlan=null;qCache=null;persist();refresh();renderList();$('pPh').classList.add('hide');toast(`${n} ta terminalga telefon qo'shildi`)});
 let impPlan=null;
+const newPh=(t,p)=>!!p.phone&&phNorm(info(t).phone)!==p.phone;
 $('bImp').addEventListener('click',()=>{$('impF').value='';$('impF').click()});
 $('impF').addEventListener('change',async()=>{const f=$('impF').files[0];if(!f)return;let pts;try{pts=await readFile(f)}catch(e){toast(e.message||"Faylni o'qib bo'lmadi");return}
  const add=[],upd=[],mv=[],same=[];const seen=new Set();
  for(const p of pts){p.lat=+(+p.lat).toFixed(6);p.lon=+(+p.lon).toFixed(6);p.k=String(p.k||'').trim();if(!p.k)continue;const sk=p.k+'|'+p.lat.toFixed(4)+'|'+p.lon.toFixed(4);if(seen.has(sk))continue;seen.add(sk);
   const near=D.T.find(t=>String(t.k)===p.k&&geo(t,p)<30);
-  if(near){if((p.t&&p.t!==(near.t||''))||(p.c&&p.c!==near.c))upd.push([near,p]);else same.push(p);continue}
+  if(near){if((p.t&&p.t!==(near.t||''))||(p.c&&p.c!==near.c)||newPh(near,p))upd.push([near,p]);else same.push(p);continue}
   const other=D.T.find(t=>String(t.k)===p.k);if(other)mv.push([other,p]);else add.push(p)}
  impPlan={add,upd,mv};
- const L=[`Faylda: ${pts.length} ta nuqta`,`Yangi: ${add.length} ta${add.length?' ('+add.slice(0,15).map(p=>p.k).join(', ')+(add.length>15?'…':'')+')':''}`,`Nomi yoki rangi yangilanadi: ${upd.length} ta`,`O'zgarishsiz (allaqachon bor): ${same.length} ta`];
+ const L=[`Faylda: ${pts.length} ta nuqta`,`Yangi: ${add.length} ta${add.length?' ('+add.slice(0,15).map(p=>p.k).join(', ')+(add.length>15?'…':'')+')':''}`,`Nomi, rangi yoki telefoni yangilanadi: ${upd.length} ta`,`Telefon raqami bor: ${pts.filter(p=>p.phone).length} ta`,`O'zgarishsiz (allaqachon bor): ${same.length} ta`];
  $('impTxt').textContent=L.join('\n');$('impMvL').classList.toggle('hide',!mv.length);
  $('impMvT').textContent=`Joyi o'zgargan ${mv.length} ta kalitning joyini yangilash (${mv.slice(0,8).map(x=>x[1].k+': '+fmt(geo(x[0],x[1]))).join(', ')}${mv.length>8?'…':''}). Belgilanmasa, ular alohida terminal bo'lib qo'shiladi.`;
  $('impGo').disabled=!(add.length||upd.length||mv.length);$('impGo').textContent=$('impGo').disabled?"Qo'shiladigan yangi narsa yo'q":"Qo'shish";$('pImp').classList.remove('hide')});
 $('cImp').addEventListener('click',()=>{$('pImp').classList.add('hide');impPlan=null});
-$('impGo').addEventListener('click',()=>{if(!impPlan)return;const {add,upd,mv}=impPlan;let T=D.T.slice();const rep=(o,n)=>{T=T.map(x=>x===o?n:x);moveId(id(o),id(n))};
- upd.forEach(([o,p])=>rep(o,{...o,t:p.t||o.t,c:p.c||o.c}));
- if($('impMv').checked)mv.forEach(([o,p])=>{const n={...o,lat:p.lat,lon:p.lon,t:p.t||o.t,c:p.c||o.c};if(!T.some(x=>id(x)===id(n)))rep(o,n)});else mv.forEach(([o,p])=>add.push(p));
- add.forEach(p=>{const n={k:p.k,t:p.t||'',c:p.c||'',lat:p.lat,lon:p.lon};if(!T.some(x=>id(x)===id(n)))T.push(n)});
+$('impGo').addEventListener('click',()=>{if(!impPlan)return;const {add,upd,mv}=impPlan;let T=D.T.slice();const rep=(o,n)=>{T=T.map(x=>x===o?n:x);moveId(id(o),id(n))};const setPh=(t,p)=>{if(p.phone){const k=id(t);D.info[k]={...(D.info[k]||{}),phone:phShow(p.phone)}}};
+ upd.forEach(([o,p])=>{const n={...o,t:p.t||o.t,c:p.c||o.c};rep(o,n);setPh(n,p)});
+ if($('impMv').checked)mv.forEach(([o,p])=>{const n={...o,lat:p.lat,lon:p.lon,t:p.t||o.t,c:p.c||o.c};if(!T.some(x=>id(x)===id(n)))rep(o,n);setPh(n,p)});else mv.forEach(([o,p])=>add.push(p));
+ add.forEach(p=>{const n={k:p.k,t:p.t||'',c:p.c||'',lat:p.lat,lon:p.lon};if(!T.some(x=>id(x)===id(n)))T.push(n);setPh(n,p)});
  D.T=T;qCache=null;persist();drawPoints();refresh();renderList();$('pImp').classList.add('hide');impPlan=null;toast(`Tayyor: ${add.length} ta yangi qo'shildi`+(upd.length?`, ${upd.length} ta yangilandi`:'')+($('impMv').checked&&mv.length?`, ${mv.length} ta joyi yangilandi`:''))});
 $('fAdd').addEventListener('submit',e=>{e.preventDefault();if(!addP){showAddLoc();toast("Avval joylashuvni kiriting");return}
  const k=$('aK').value.trim();if(!k){toast('Kalit raqamini kiriting');return}
