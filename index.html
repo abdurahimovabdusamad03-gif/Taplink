@@ -320,7 +320,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 </div>
 
 <div class="panel hide" id="pList"><div class="ph"><b>Terminallar</b><button id="cList">Tayyor</button></div><div class="pb">
- <button class="addT" id="bAddT">+ Yangi terminal qo'shish</button>
+ <div class="two"><button class="addT" id="bAddT">+ Yangi terminal</button><button class="addT" id="bImp">📂 Fayldan qo'shish</button></div><input type="file" id="impF" accept=".kmz,.kml,.gpx,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/gpx+xml,application/octet-stream" class="hide">
  <div class="srch"><input id="lq" type="search" inputmode="search" placeholder="Kalit raqami yoki nomi bilan qidirish" autocomplete="off"></div>
  <p class="sm">Kalitni bossangiz, xaritada ko'rsatiladi. "Borish" — shu kalitga yo'l boshlaydi.</p>
  <ol id="list"></ol><p class="sm hide" id="lqNo">Bunday kalit topilmadi</p>
@@ -328,6 +328,11 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 </div></div>
 
 <div class="panel hide" id="pEdit"><div class="ph"><b id="eTitle">Terminal</b><button id="cEdit">Bekor</button></div><div class="pb"><form class="form" id="fEdit">
+ <div class="two"><label>Kalit raqami<input id="eK" autocomplete="off" required></label><label>Nomi<input id="eN" autocomplete="off" placeholder="ixtiyoriy"></label></div>
+ <div><div class="sm" style="margin-bottom:6px">Kalit rangi: <b id="eCn"></b></div><div class="cols" id="eCols"></div></div>
+ <label>Joylashuv (koordinata yoki maps.me havolasi)<input id="eLoc" autocomplete="off"></label>
+ <button type="button" id="eHere">Joyini hozirgi joyimga o'zgartirish</button>
+ <p class="sm" id="eLocT"></p>
  <div class="two"><label>Ochilish vaqti<input type="time" id="eOpen"></label><label>Yopilish vaqti<input type="time" id="eClose"></label></div>
  <label>Do'kon telefoni<input type="tel" id="ePhone" placeholder="+998 90 123 45 67" autocomplete="off"></label>
  <label>TMS dagi terminal ID (bo'sh bo'lsa kalit raqami ishlatiladi)<input id="eTms" inputmode="numeric" autocomplete="off" placeholder="masalan 123456"></label>
@@ -338,6 +343,12 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <div class="two hide" id="eDelC"><button type="button" id="eDelY" class="danger">Ha, o'chirish</button><button type="button" id="eDelN">Yo'q</button></div>
 </form></div></div>
 
+<div class="panel hide" id="pImp"><div class="ph"><b>Fayldan qo'shish</b><button id="cImp">Bekor</button></div><div class="pb"><div class="form">
+ <div class="rep" id="impTxt"></div>
+ <label class="opt hide" id="impMvL"><input type="checkbox" id="impMv" checked><span id="impMvT"></span></label>
+ <button class="pri" id="impGo">Qo'shish</button>
+ <p class="sm">Bugungi "olindi" belgilari, ish vaqti, telefon va izohlar o'zgarmaydi.</p>
+</div></div></div>
 <div class="panel hide" id="pAdd"><div class="ph"><b>Yangi terminal</b><button id="cAdd">Bekor</button></div><div class="pb"><form class="form" id="fAdd">
  <label>Joylashuv: maps.me havolasi yoki koordinata<textarea id="aLoc" rows="3" placeholder="https://maps.me/link/ge0/… yoki 41.2501, 69.1911"></textarea></label>
  <button type="button" id="aHere">Hozirgi joyimni olish</button>
@@ -430,6 +441,8 @@ async function readFile(f){
   const name=(p.getElementsByTagName('name')[0]?.textContent||'').trim();const m=name.match(/^(\d+)[.\s]*(.*)$/);
   const st=(p.getElementsByTagName('styleUrl')[0]?.textContent||'').replace(/^#?placemark-/,'').replace('#','');
   out.push({k:m?m[1]:name,t:m?m[2].trim():'',c:st,lat,lon})}
+ if(!out.length)for(const w of x.getElementsByTagName('wpt')){const lat=+w.getAttribute('lat'),lon=+w.getAttribute('lon');if(!isFinite(lat)||!isFinite(lon))continue;
+  const name=(w.getElementsByTagName('name')[0]?.textContent||'').trim();const m=name.match(/^(\d+)[.\s]*(.*)$/);out.push({k:m?m[1]:name,t:m?m[2].trim():'',c:'',lat,lon})}
  if(!out.length)throw new Error('Faylda nuqtalar topilmadi');return out}
 function show(id){for(const s of ['setup','lock','app'])$(s).classList.toggle('hide',s!==id);if(id==='lock'){$('pin').value='';drawDots()}}
 function drawDots(){const n=$('pin').value.length;$('dots').innerHTML=Array.from({length:Math.max(4,n)},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}
@@ -797,10 +810,25 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'
  else{unlockAudio();delete D.skip[k];D.pin=k;D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');$('lq').value='';arrived=null;qCache=null;persist();refresh();ovw=false;startNav();return}
  arrived=null;qCache=null;persist();refresh();renderList()});
 let editId=null;
-function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('eTms').value=i.tms||'';$('pEdit').classList.remove('hide')}
-$('fEdit').addEventListener('submit',e=>{e.preventDefault();const v={open:$('eOpen').value,close:$('eClose').value,phone:$('ePhone').value.trim(),note:$('eNote').value.trim(),tms:$('eTms').value.trim()};if(!v.tms)delete v.tms;
+function colsHTML(sel,name){return Object.keys(COL).concat(COL[sel]||!sel?[]:[sel]).map(c=>`<label title="${esc(col(c)[1])}"><input type="radio" name="${name}" value="${esc(c)}"${c===sel?' checked':''}><i style="background:${col(c)[0]}"></i></label>`).join('')}
+let eP=null;
+function eLocShow(){const t=$('eLocT');if(!eP){t.className='sm locbad';t.textContent="Joylashuv tushunilmadi";return}const o=byId(editId);const d=o?geo(o,eP):0;t.className='sm locok';t.textContent=d<5?'':`Yangi joy: ${eP.lat.toFixed(5)}, ${eP.lon.toFixed(5)} · eski joydan ${fmt(d)}`+(d>20000?' — juda uzoq, tekshiring!':'')}
+const eCn=()=>{const v=(document.querySelector('#eCols input:checked')||{}).value;$('eCn').textContent=v!==undefined?col(v)[1]:''};
+function openEdit(t){if(!t)return;editId=id(t);const i=info(t);$('eK').value=t.k;$('eN').value=t.t||'';$('eCols').innerHTML=colsHTML(t.c||'','eC');eCn();eP={lat:t.lat,lon:t.lon};$('eLoc').value=t.lat+', '+t.lon;$('eLocT').textContent='';$('eDelC').classList.add('hide');$('eTitle').textContent='Kalit '+t.k+(t.t?' · '+t.t:'');$('eOpen').value=i.open||'';$('eClose').value=i.close||'';$('ePhone').value=i.phone||'';$('eNote').value=i.note||'';$('eTms').value=i.tms||'';$('pEdit').classList.remove('hide')}
+$('eCols').addEventListener('change',eCn);
+$('eLoc').addEventListener('input',()=>{eP=parseLoc($('eLoc').value);eLocShow()});
+$('eHere').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}eP={lat:+pos.lat.toFixed(6),lon:+pos.lon.toFixed(6)};$('eLoc').value=eP.lat+', '+eP.lon;eLocShow()});
+function moveId(o,n){if(o===n)return;for(const m of ['done','skip','info','log'])if(D[m][o]!==undefined){D[m][n]=D[m][o];delete D[m][o]}
+ if(D.plan)D.plan=D.plan.map(x=>x===o?n:x);if(D.pin===o)D.pin=n;if(arrived&&arrived.t&&id(arrived.t)===o)arrived=null}
+$('fEdit').addEventListener('submit',e=>{e.preventDefault();
+ const t=byId(editId);if(!t)return;const k=$('eK').value.trim();if(!k){toast('Kalit raqamini kiriting');return}if(!eP){toast("Joylashuvni to'g'ri kiriting");return}
+ const nc=(document.querySelector('#eCols input:checked')||{}).value;const nt={k,t:$('eN').value.trim(),c:nc!==undefined?nc:t.c,lat:+(+eP.lat).toFixed(6),lon:+(+eP.lon).toFixed(6)};
+ if(geo(t,nt)<1){nt.lat=t.lat;nt.lon=t.lon}const nid=id(nt);if(nid!==editId&&byId(nid)){toast('Bunday terminal allaqachon bor');return}
+ const changedT=nt.k!==String(t.k)||nt.t!==(t.t||'')||nt.c!==t.c||nt.lat!==t.lat||nt.lon!==t.lon;
+ if(changedT){if(mode==='nav'&&nav&&nav.tg&&nav.tg.t===t)stopNav();D.T=D.T.map(x=>x===t?nt:x);moveId(editId,nid);editId=nid;drawPoints()}
+ const v={open:$('eOpen').value,close:$('eClose').value,phone:$('ePhone').value.trim(),note:$('eNote').value.trim(),tms:$('eTms').value.trim()};if(!v.tms)delete v.tms;
  if(v.phone&&!/^[+\d\s()-]{5,}$/.test(v.phone)){toast("Telefon raqami noto'g'ri");return}
- if(!v.open&&!v.close&&!v.phone&&!v.note&&!v.tms)delete D.info[editId];else D.info[editId]=v;qCache=null;persist();$('pEdit').classList.add('hide');toast('Saqlandi');refresh();if(!$('pList').classList.contains('hide'))renderList()});
+ if(!v.open&&!v.close&&!v.phone&&!v.note&&!v.tms)delete D.info[editId];else D.info[editId]=v;qCache=null;persist();if(changedT)drawCams();$('pEdit').classList.add('hide');toast('Saqlandi');refresh();if(!$('pList').classList.contains('hide'))renderList()});
 $('cEdit').addEventListener('click',()=>$('pEdit').classList.add('hide'));
 $('eDel').addEventListener('click',()=>$('eDelC').classList.remove('hide'));$('eDelN').addEventListener('click',()=>$('eDelC').classList.add('hide'));
 $('eDelY').addEventListener('click',()=>{const k=editId;if(!k)return;D.T=D.T.filter(t=>id(t)!==k);delete D.done[k];delete D.skip[k];delete D.info[k];delete D.log[k];if(D.plan)D.plan=D.plan.filter(x=>x!==k);if(D.pin===k)delete D.pin;
@@ -825,6 +853,25 @@ const aCn=()=>{const v=(document.querySelector('#aCols input:checked')||{}).valu
 $('cAdd').addEventListener('click',()=>$('pAdd').classList.add('hide'));
 $('aLoc').addEventListener('input',()=>{addP=parseLoc($('aLoc').value);if(addP&&addP.name&&!$('aN').value)$('aN').value=addP.name.slice(0,40);showAddLoc()});
 $('aHere').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');return}addP={lat:+pos.lat.toFixed(6),lon:+pos.lon.toFixed(6),name:''};$('aLoc').value=addP.lat+', '+addP.lon;showAddLoc()});
+let impPlan=null;
+$('bImp').addEventListener('click',()=>{$('impF').value='';$('impF').click()});
+$('impF').addEventListener('change',async()=>{const f=$('impF').files[0];if(!f)return;let pts;try{pts=await readFile(f)}catch(e){toast(e.message||"Faylni o'qib bo'lmadi");return}
+ const add=[],upd=[],mv=[],same=[];const seen=new Set();
+ for(const p of pts){p.lat=+(+p.lat).toFixed(6);p.lon=+(+p.lon).toFixed(6);p.k=String(p.k||'').trim();if(!p.k)continue;const sk=p.k+'|'+p.lat.toFixed(4)+'|'+p.lon.toFixed(4);if(seen.has(sk))continue;seen.add(sk);
+  const near=D.T.find(t=>String(t.k)===p.k&&geo(t,p)<30);
+  if(near){if((p.t&&p.t!==(near.t||''))||(p.c&&p.c!==near.c))upd.push([near,p]);else same.push(p);continue}
+  const other=D.T.find(t=>String(t.k)===p.k);if(other)mv.push([other,p]);else add.push(p)}
+ impPlan={add,upd,mv};
+ const L=[`Faylda: ${pts.length} ta nuqta`,`Yangi: ${add.length} ta${add.length?' ('+add.slice(0,15).map(p=>p.k).join(', ')+(add.length>15?'…':'')+')':''}`,`Nomi yoki rangi yangilanadi: ${upd.length} ta`,`O'zgarishsiz (allaqachon bor): ${same.length} ta`];
+ $('impTxt').textContent=L.join('\n');$('impMvL').classList.toggle('hide',!mv.length);
+ $('impMvT').textContent=`Joyi o'zgargan ${mv.length} ta kalitning joyini yangilash (${mv.slice(0,8).map(x=>x[1].k+': '+fmt(geo(x[0],x[1]))).join(', ')}${mv.length>8?'…':''}). Belgilanmasa, ular alohida terminal bo'lib qo'shiladi.`;
+ $('impGo').disabled=!(add.length||upd.length||mv.length);$('impGo').textContent=$('impGo').disabled?"Qo'shiladigan yangi narsa yo'q":"Qo'shish";$('pImp').classList.remove('hide')});
+$('cImp').addEventListener('click',()=>{$('pImp').classList.add('hide');impPlan=null});
+$('impGo').addEventListener('click',()=>{if(!impPlan)return;const {add,upd,mv}=impPlan;let T=D.T.slice();const rep=(o,n)=>{T=T.map(x=>x===o?n:x);moveId(id(o),id(n))};
+ upd.forEach(([o,p])=>rep(o,{...o,t:p.t||o.t,c:p.c||o.c}));
+ if($('impMv').checked)mv.forEach(([o,p])=>{const n={...o,lat:p.lat,lon:p.lon,t:p.t||o.t,c:p.c||o.c};if(!T.some(x=>id(x)===id(n)))rep(o,n)});else mv.forEach(([o,p])=>add.push(p));
+ add.forEach(p=>{const n={k:p.k,t:p.t||'',c:p.c||'',lat:p.lat,lon:p.lon};if(!T.some(x=>id(x)===id(n)))T.push(n)});
+ D.T=T;qCache=null;persist();drawPoints();refresh();renderList();$('pImp').classList.add('hide');impPlan=null;toast(`Tayyor: ${add.length} ta yangi qo'shildi`+(upd.length?`, ${upd.length} ta yangilandi`:'')+($('impMv').checked&&mv.length?`, ${mv.length} ta joyi yangilandi`:''))});
 $('fAdd').addEventListener('submit',e=>{e.preventDefault();if(!addP){showAddLoc();toast("Avval joylashuvni kiriting");return}
  const k=$('aK').value.trim();if(!k){toast('Kalit raqamini kiriting');return}
  if(D.T.some(t=>String(t.k)===k&&geo(t,addP)<30)){toast('Bu terminal allaqachon bor');return}
