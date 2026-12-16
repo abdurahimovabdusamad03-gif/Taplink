@@ -632,8 +632,16 @@ function solvePath(C){const n=C.length;if(n<=2)return[];
 const SWEEP=600;
 function sweep(start,ord){const r=[],left=ord.slice();let from=start;
  while(left.length){const dn=geo(from,left[0]);let bi=0,bd=dn;
-  for(let i=1;i<left.length;i++){const d=geo(from,left[i]);if(d<=SWEEP&&d<bd){bd=d;bi=i}}
-  from=left.splice(bi,1)[0];r.push(from)}return r}
+  const lim=Math.min(2000,Math.max(SWEEP,dn*0.5));
+  for(let i=1;i<left.length;i++){const d=geo(from,left[i]);if(d<=lim&&d<bd){bd=d;bi=i}}
+  from=left.splice(bi,1)[0];r.push(from)}
+ /* a stop reached by a long jump (> 2 km) is moved next to its neighbours if that makes the day shorter */
+ const P=[start,...r];for(let pass=0;pass<3;pass++){let mv=false;
+  for(let i=1;i<P.length;i++){if(geo(P[i-1],P[i])<=2000)continue;const x=P[i],nx=P[i+1];
+   const gain=geo(P[i-1],x)+(nx?geo(x,nx)-geo(P[i-1],nx):0);let bj=-1,bc=gain;
+   for(let j=0;j<P.length;j++){if(j===i||j===i-1)continue;const a=P[j],b=P[j+1];const c=geo(a,x)+(b?geo(x,b)-geo(a,b):0);if(c<bc-50){bc=c;bj=j}}
+   if(bj>=0){P.splice(i,1);P.splice(bj<i?bj+1:bj,0,x);mv=true}}if(!mv)break}
+ return P.slice(1)}
 function localPlan(start,rest,F){if(!rest.length)return[];const pts=[start||rest[0],...rest,F];
  const C=pts.map(a=>pts.map(b=>geo(a,b)));return solvePath(C).map(i=>rest[i-1])}
 async function tablePlan(start,rest,F){
@@ -703,7 +711,8 @@ let qCache=null,qKey='';
 function queue(){ /* ordered remaining: plan order, open shops first, closed ones moved to the end */
  const rem=remaining();const key=Object.keys(D.done).length+'|'+Object.keys(D.skip).length+'|'+(D.plan||[]).join(',').length+'|'+Math.floor(Date.now()/60000)+'|'+(D.plan?'':pos?Math.round(pos.lat*500)+','+Math.round(pos.lon*500):'');
  if(qCache&&key===qKey)return qCache;
- let ord=[];if(D.plan){D.plan.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));ord=ord.concat(miss)}else ord=sweep(pos||rem[0],localPlan(pos,rem,D.fin));
+ let ord=[];if(D.plan){D.plan.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));ord=ord.concat(miss);
+  if(D.planV!==2&&ord.length){const pin=D.pin&&ord.find(t=>id(t)===D.pin);let o2=sweep(pos||ord[0],ord);if(pin)o2=[pin,...o2.filter(t=>t!==pin)];ord=o2;D.plan=ord.map(id);D.planV=2;setTimeout(persist,0)}}else ord=sweep(pos||rem[0],localPlan(pos,rem,D.fin));
  const op=ord.filter(t=>openState(t).open),cl=ord.filter(t=>!openState(t).open);
  qCache=op.concat(cl);qKey=key;return qCache}
 function target(){const q=queue();if(!q.length)return{fin:true,t:null,lat:D.fin.lat,lon:D.fin.lon};const t=q[0];return{t,lat:t.lat,lon:t.lon}}
@@ -714,8 +723,8 @@ async function makePlan(force,msg){
  if(!force&&D.plan&&rem.every(t=>D.plan.includes(id(t))))return;
  planning=true;toast("Eng qisqa yo'nalish tuzilmoqda…");
  const st=pos||rem[0];
- try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=sweep(st,ord).map(id);toast(msg||"Yo'nalish tuzildi")}
- catch(e){D.plan=sweep(st,localPlan(pos,rem,D.fin)).map(id);toast("Internet sust: taxminiy yo'nalish tuzildi")}
+ try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=sweep(st,ord).map(id);D.planV=2;toast(msg||"Yo'nalish tuzildi")}
+ catch(e){D.plan=sweep(st,localPlan(pos,rem,D.fin)).map(id);D.planV=2;toast("Internet sust: taxminiy yo'nalish tuzildi")}
  if(D.pin&&byId(D.pin)&&isLeft(byId(D.pin)))D.plan=[D.pin,...D.plan.filter(x=>x!==D.pin)];else delete D.pin;
  if(pos)D.planAt={lat:pos.lat,lon:pos.lon};planning=false;qCache=null;persist();refresh()}
 
@@ -846,6 +855,8 @@ function checkArrival(){
 function logEv(t,w){const k=id(t);D.log[k]=D.log[k]||{};if(w==='in'&&!D.log[k].in)D.log[k].in=Date.now();if(w==='out')D.log[k].out=Date.now();persist()}
 function collect(t,auto){const tg0=target(),off=!(tg0.t&&id(tg0.t)===id(t))&&remaining().length>1;if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);D.done[id(t)]=true;D.day=today();logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
  toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();
+ if(!off&&D.plan&&remaining().length){const rem=remaining(),rest=D.plan.map(byId).filter(x=>x&&isLeft(x));rem.forEach(x=>{if(!rest.includes(x))rest.push(x)});const pin=D.pin&&rest.find(x=>id(x)===D.pin);let o2=sweep(t,rest);if(pin)o2=[pin,...o2.filter(x=>x!==pin)];
+  const nk=o2.map(id);if(nk.join()!==rest.map(id).join()){D.plan=nk;D.planV=2;qCache=null;persist();refresh()}}
  if(off&&pos&&!planning){D.plan=(D.plan||[]).filter(x=>x!==id(t));makePlan(true,'Tartib shu joydan qayta tuzildi').then(()=>startNav())}else startNav()}
 
 /* ---------- UI ---------- */
