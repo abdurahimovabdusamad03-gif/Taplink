@@ -628,6 +628,12 @@ function solvePath(C){const n=C.length;if(n<=2)return[];
    const d=C[a][P[j]]+C[P[i]][b]+(bw[j]-bw[i])-C[a][P[i]]-C[P[j]][b]-(fw[j]-fw[i]);
    if(d<-1e-6){const r=P.slice(i,j+1).reverse();P.splice(i,j-i+1,...r);imp=true}}}
  return P.slice(1,-1)}
+/* never leave a close neighbour behind: from each stop, if an unvisited stop is within SWEEP m and nearer than the planned next one, go there first */
+const SWEEP=600;
+function sweep(start,ord){const r=[],left=ord.slice();let from=start;
+ while(left.length){const dn=geo(from,left[0]);let bi=0,bd=dn;
+  for(let i=1;i<left.length;i++){const d=geo(from,left[i]);if(d<=SWEEP&&d<bd){bd=d;bi=i}}
+  from=left.splice(bi,1)[0];r.push(from)}return r}
 function localPlan(start,rest,F){if(!rest.length)return[];const pts=[start||rest[0],...rest,F];
  const C=pts.map(a=>pts.map(b=>geo(a,b)));return solvePath(C).map(i=>rest[i-1])}
 async function tablePlan(start,rest,F){
@@ -697,7 +703,7 @@ let qCache=null,qKey='';
 function queue(){ /* ordered remaining: plan order, open shops first, closed ones moved to the end */
  const rem=remaining();const key=Object.keys(D.done).length+'|'+Object.keys(D.skip).length+'|'+(D.plan||[]).join(',').length+'|'+Math.floor(Date.now()/60000)+'|'+(D.plan?'':pos?Math.round(pos.lat*500)+','+Math.round(pos.lon*500):'');
  if(qCache&&key===qKey)return qCache;
- let ord=[];if(D.plan){D.plan.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));ord=ord.concat(miss)}else ord=localPlan(pos,rem,D.fin);
+ let ord=[];if(D.plan){D.plan.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));ord=ord.concat(miss)}else ord=sweep(pos||rem[0],localPlan(pos,rem,D.fin));
  const op=ord.filter(t=>openState(t).open),cl=ord.filter(t=>!openState(t).open);
  qCache=op.concat(cl);qKey=key;return qCache}
 function target(){const q=queue();if(!q.length)return{fin:true,t:null,lat:D.fin.lat,lon:D.fin.lon};const t=q[0];return{t,lat:t.lat,lon:t.lon}}
@@ -708,8 +714,8 @@ async function makePlan(force,msg){
  if(!force&&D.plan&&rem.every(t=>D.plan.includes(id(t))))return;
  planning=true;toast("Eng qisqa yo'nalish tuzilmoqda…");
  const st=pos||rem[0];
- try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=ord.map(id);toast(msg||"Yo'nalish tuzildi")}
- catch(e){D.plan=localPlan(pos,rem,D.fin).map(id);toast("Internet sust: taxminiy yo'nalish tuzildi")}
+ try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=sweep(st,ord).map(id);toast(msg||"Yo'nalish tuzildi")}
+ catch(e){D.plan=sweep(st,localPlan(pos,rem,D.fin)).map(id);toast("Internet sust: taxminiy yo'nalish tuzildi")}
  if(D.pin&&byId(D.pin)&&isLeft(byId(D.pin)))D.plan=[D.pin,...D.plan.filter(x=>x!==D.pin)];else delete D.pin;
  if(pos)D.planAt={lat:pos.lat,lon:pos.lon};planning=false;qCache=null;persist();refresh()}
 
