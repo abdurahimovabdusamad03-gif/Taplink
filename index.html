@@ -126,7 +126,7 @@ textarea{min-height:84px;resize:vertical}
 #bBad{display:none;color:#d14d00;flex-direction:column;gap:0;font-size:10px;font-weight:800;line-height:1}#bBad span{margin-top:2px}#app.nav #bBad{display:flex}.night #bBad{color:#ffb070}
 /* bottom sheet */
 #sheet{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:600;border-radius:30px;padding:8px 14px 14px;max-height:72vh;overflow:auto;transition:max-height .25s}
-.grab{display:block;width:100%;min-height:22px;background:none;padding:0;border-radius:0}
+.grab{display:block;width:100%;min-height:28px;touch-action:none;background:none;padding:0;border-radius:0}
 .grab::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--mut);opacity:.35;margin:2px auto 6px}
 .cnt{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
 .prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:linear-gradient(90deg,#2fd9a0,#10a56c);width:0;transition:width .5s;border-radius:3px}
@@ -151,7 +151,8 @@ textarea{min-height:84px;resize:vertical}
 .arr b{font-size:20px}
 .warn{background:var(--warnbg);color:var(--warnink);border-radius:14px;padding:9px 12px;margin-bottom:10px;font-size:14px;font-weight:600}
 #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .nk,#app.nav #sheet:not(.full) .prog{display:none}
-#sheet.mini .tools,#sheet.mini .nk,#sheet.mini .prog,#sheet.mini .cnt{display:none}
+#sheet.mini>*:not(.grab):not(.cnt){display:none!important}#sheet.mini{padding-bottom:10px}#sheet.mini .cnt{cursor:pointer}
+#app.nav #sheet.mini:not(.full) .cnt{display:flex}
 #syn{font-weight:700}
 /* panels: iOS grouped style */
 .panel{position:absolute;inset:0;z-index:1200;background:var(--bg);display:flex;flex-direction:column;animation:up .22s ease-out}
@@ -806,14 +807,14 @@ $('kmResY').addEventListener('click',()=>{D.km={day:today(),m:0,st:null,en:null,
 function checkArrival(){
  const tg=target();if(!pos)return;const d=geo(pos,tg);
  if(D.km&&D.km.st&&!D.km.en&&!remaining().length&&geo(pos,D.fin)<80){kmStop(true);toast('Pul topshirish joyi. Bugun yurilgan: '+fmtKm(D.km.m))}
- if(tg.fin){if(d<60&&mode==='nav'){stopNav();$('arr').innerHTML='<b>Pul topshirish joyiga yetdingiz</b><br>Bugungi ish tugadi.'+(D.km&&D.km.st?' Yurilgan masofa: <b>'+fmtKm(D.km.m)+'</b>':'');$('arr').classList.remove('hide');if(D.voice)say('Pul topshirish joyiga yetdingiz')}return}
+ if(tg.fin){if(d<60&&mode==='nav'){stopNav();$('arr').innerHTML='<b>Pul topshirish joyiga yetdingiz</b><br>Bugungi ish tugadi.'+(D.km&&D.km.st?' Yurilgan masofa: <b>'+fmtKm(D.km.m)+'</b>':'');$('arr').classList.remove('hide');$('sheet').classList.remove('mini');if(D.voice)say('Pul topshirish joyiga yetdingiz')}return}
  const near=Math.max(40,Math.min(70,(pos.acc||20)+20));
  if(arrived&&(!isLeft(arrived.t)||arrived.t!==tg.t)&&geo(pos,arrived.t)>near+50)arrived=null;
  if(arrived&&geo(pos,arrived.t)>near+50){const a=arrived;arrived=null;$('arr').classList.add('hide');
   if(D.auto&&Date.now()-a.at>20000&&isLeft(a.t)){collect(a.t,true);return}refresh()}
  if(d<near){if(!arrived||arrived.t!==tg.t){arrived={t:tg.t,at:Date.now()};logEv(tg.t,'in');buzz([120,80,120]);if(mode==='nav'){stopNav(true);if(D.voice)say('Yetib keldingiz. Kalit '+tg.t.k)}}
   const nt=info(tg.t).note;
-  $('arr').innerHTML=`<b>Yetib keldingiz: kalit ${esc(tg.t.k)}</b>${tg.t.t?' · '+esc(tg.t.t):''}${nt?'<br>'+esc(nt):''}<br><span class="sm">${D.auto?'Pulni olib, joydan jilsangiz avtomatik "olindi" bo\'ladi.':'Pulni olgach "Olindi" ni bosing.'}</span>`;$('arr').classList.remove('hide')}}
+  $('arr').innerHTML=`<b>Yetib keldingiz: kalit ${esc(tg.t.k)}</b>${tg.t.t?' · '+esc(tg.t.t):''}${nt?'<br>'+esc(nt):''}<br><span class="sm">${D.auto?'Pulni olib, joydan jilsangiz avtomatik "olindi" bo\'ladi.':'Pulni olgach "Olindi" ni bosing.'}</span>`;$('arr').classList.remove('hide');$('sheet').classList.remove('mini')}}
 function logEv(t,w){const k=id(t);D.log[k]=D.log[k]||{};if(w==='in'&&!D.log[k].in)D.log[k].in=Date.now();if(w==='out')D.log[k].out=Date.now();persist()}
 function collect(t,auto){if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);D.done[id(t)]=true;D.day=today();logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
  toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();startNav()}
@@ -1020,7 +1021,17 @@ $('bCtr').addEventListener('click',()=>{if(mode==='nav'){if(rotOn){exitRot();ovw
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
 $('bSet').addEventListener('click',()=>{kmInfo();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
-$('grab').addEventListener('click',()=>{const sh=$('sheet');if($('app').classList.contains('nav'))sh.classList.toggle('full');else sh.classList.toggle('mini')});
+function sheetTo(dir){const sh=$('sheet'),nv=$('app').classList.contains('nav');
+ if(dir==='down'){if(sh.classList.contains('full'))sh.classList.remove('full');else sh.classList.add('mini')}
+ else if(dir==='up'){if(sh.classList.contains('mini'))sh.classList.remove('mini');else if(nv)sh.classList.add('full')}
+ else{if(sh.classList.contains('mini'))sh.classList.remove('mini');else if(nv)sh.classList.toggle('full');else sh.classList.add('mini')}
+ setTimeout(()=>{try{map.invalidateSize()}catch(e){}},260)}
+let swY=null,swMoved=false;
+$('grab').addEventListener('click',()=>{if(swMoved){swMoved=false;return}sheetTo('tap')});
+$('sheet').addEventListener('click',e=>{if($('sheet').classList.contains('mini')&&e.target.closest('.cnt'))sheetTo('up')});
+$('sheet').addEventListener('touchstart',e=>{const sh=$('sheet');swY=(e.target.closest('.grab')||sh.classList.contains('mini')||sh.scrollTop<=0)?e.touches[0].clientY:null;swMoved=false},{passive:true});
+$('sheet').addEventListener('touchend',e=>{if(swY==null)return;const dy=e.changedTouches[0].clientY-swY;swY=null;if(Math.abs(dy)<40)return;
+ if(dy>0&&$('sheet').scrollTop>0)return;swMoved=true;sheetTo(dy>0?'down':'up');setTimeout(()=>swMoved=false,400)},{passive:true});
 const LK='marshrut-lite';function applyLite(){let on=false;try{on=localStorage.getItem(LK)==='1'}catch(e){}document.documentElement.classList.toggle('lite',on);return on}applyLite();
 $('oLite').addEventListener('change',e=>{try{localStorage.setItem(LK,e.target.checked?'1':'0')}catch(x){}applyLite()});
 $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
