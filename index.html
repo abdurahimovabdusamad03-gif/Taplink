@@ -112,6 +112,7 @@ textarea{min-height:84px;resize:vertical}
 @keyframes pulse{50%{transform:scale(1.03)}}
 #drw{position:absolute;left:10px;right:76px;top:calc(8px + env(safe-area-inset-top));z-index:560;border-radius:20px;padding:10px 12px;color:var(--ink)}
 #drw .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#drw .dh b{font-size:17px}#drw .dh span{font-weight:800;color:#7c4dff}#drw .sm{font-size:12.5px;color:var(--mut);margin:3px 0 8px}
+#drwK{font-size:14px;font-weight:700;margin:-2px 0 8px;color:var(--ink)}#drwK:empty{display:none}
 #drw .db{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#drw .db button{min-height:42px;padding:0 4px;font-size:13.5px;border-radius:12px}#drw .db .pri{background:linear-gradient(180deg,#9c6bff,#7c4dff);color:#fff}
 #app.drawing #ban,#app.drawing #spd,#app.drawing #pz{display:none!important}
 .km .sq{position:absolute;top:-9px;right:-11px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#7c4dff;color:#fff;font:800 11px/19px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -320,7 +321,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <svg id="car" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#0a6fe0"/></linearGradient></defs><ellipse cx="32" cy="50" rx="15" ry="5" fill="rgba(0,0,0,.25)"/><path d="M32 6L52 52 32 42 12 52z" fill="url(#cg)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M32 6L32 42 52 52z" fill="rgba(0,0,0,.12)"/></svg>
 <div id="ban" class="hide"><svg viewBox="0 0 64 64" id="barr"></svg><div><div id="bd"></div><div id="bt"></div><div id="bs"></div></div><div id="bn" class="hide"></div></div>
 <div id="cam" class="hide"></div>
-<div id="drw" class="glass hide"><div class="dh"><b>✏️ Tartib chizish</b><span id="drwN"></span></div><div class="sm">Aparatlarni borish tartibida ketma-ket bosing. Qayta bossangiz olib tashlanadi.</div>
+<div id="drw" class="glass hide"><div class="dh"><b>✏️ Tartib chizish</b><span id="drwN"></span></div><div class="sm">Aparatlarni borish tartibida ketma-ket bosing. Qayta bossangiz olib tashlanadi.</div><div id="drwK"></div>
  <div class="db"><button id="drwU">↶ Orqaga</button><button id="drwC">Tozalash</button><button id="drwX">Bekor</button><button id="drwS" class="pri">Saqlash</button></div></div>
 <div id="spd" class="glass" aria-label="Tezlik"><div><b id="spdV">0</b><small>km/soat</small></div></div>
 <div id="pz" class="glass hide"><div><b>⏸ Pauza</b><small id="pzT"></small></div><button id="pzGo">Davom etish</button></div>
@@ -721,7 +722,22 @@ function startDraw(){if(!map)return;if(mode==='nav')stopNav();if(flat)exitFlat()
 function drawTap(k){const i=drawSeq.indexOf(k);if(i>=0)drawSeq.splice(i,1);else drawSeq.push(k);buzz(15);drawStyle()}
 function drawStyle(){if(!drawSeq)return;D.T.forEach(t=>{const m=mk[id(t)];if(!m)return;const n=drawSeq.indexOf(id(t))+1,sig='d'+n;if(m._sig!==sig){m._sig=sig;m.setIcon(kmIcon(t,n?'sel':'',n||0))}});
  if(drawL)drawL.remove();drawL=drawSeq.length>1?L.polyline(drawSeq.map(k=>{const t=byId(k);return[t.lat,t.lon]}),{color:'#7c4dff',weight:4,opacity:.85,dashArray:'8 8',interactive:false}).addTo(map):null;
- $('drwN').textContent=`${drawSeq.length} / ${D.T.length} tanlandi`;$('drwU').disabled=!drawSeq.length;$('drwS').disabled=!drawSeq.length}
+ $('drwN').textContent=`${drawSeq.length} / ${D.T.length} tanlandi`;drawKm();$('drwU').disabled=!drawSeq.length;$('drwS').disabled=!drawSeq.length}
+/* total length of an ordered list of terminals: straight-line at once, then by road (OSRM) */
+const seqKmCache=new Map();
+function seqLine(pts){let d=0;for(let i=1;i<pts.length;i++)d+=geo(pts[i-1],pts[i]);return d}
+async function seqRoad(pts){const key=pts.map(p=>p.lat.toFixed(5)+','+p.lon.toFixed(5)).join(';');if(seqKmCache.has(key))return seqKmCache.get(key);
+ let tot=0,legs=[];for(let i=0;i<pts.length-1;i+=90){const part=pts.slice(i,i+91);if(part.length<2)break;
+  const j=await fetchJSON(`${OSRM}/route/v1/driving/${part.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';')}?overview=false`,{},20000);
+  if(j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error('route');(j.routes[0].legs||[]).forEach(l=>legs.push(l.distance));tot+=j.routes[0].distance}
+ const r={tot,legs};seqKmCache.set(key,r);return r}
+let drwKT=0,drwKN=0;
+function drawKm(){clearTimeout(drwKT);const el=$('drwK');if(!drawSeq||drawSeq.length<2){el.textContent=drawSeq&&drawSeq.length===1?'1 ta aparat tanlandi':'';return}
+ const pts=drawSeq.map(byId).filter(Boolean),all=pts.concat([D.fin]);const n=++drwKN;
+ el.textContent=`Taxminan ${fmtKm(seqLine(pts)*1.3)} · hisoblanmoqda…`;
+ drwKT=setTimeout(async()=>{try{const r=await seqRoad(all);if(n!==drwKN||!drawSeq)return;const seq=r.legs.slice(0,-1).reduce((a,b)=>a+b,0);
+   el.textContent=`Tanlanganlar bo'yicha: ${fmtKm(seq)} · pul topshirishgacha jami: ${fmtKm(r.tot)}`}
+  catch(e){if(n===drwKN&&drawSeq)el.textContent=`Taxminan ${fmtKm(seqLine(pts)*1.3)} (internet yo'q: to'g'ri chiziq bo'yicha)`}},700)}
 function endDraw(){drawSeq=null;if(drawL){drawL.remove();drawL=null}$('app').classList.remove('drawing');$('drw').classList.add('hide');$('sheet').classList.remove('mini');drawPoints();Object.values(mk).forEach(m=>m._sig='');styleMarkers()}
 function drawPoints(){
  Object.values(mk).forEach(m=>m.remove());mk={};
@@ -1165,7 +1181,9 @@ $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(
 $('oCam').addEventListener('change',e=>{D.camWarn=e.target.checked;persist();if(D.camWarn){unlockAudio();beep(1)}});
 function omShow(){const has=!!(D.my&&D.my.length),m=D.om==='my'&&has?'my':'auto';document.querySelectorAll('#om button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
  $('omTxt').textContent=m==='my'?`Sizning tartibingiz: ${D.my.length} ta aparat. Boshqa aparatni olsangiz, rejadagi undan keyingisiga o'tadi. Tartib o'zgarmaydi.`:(has?"Avto: har safar eng yaqini tanlanadi. Saqlangan rejangiz turibdi, «Mening rejam» ni bossangiz o'shanga o'tadi.":"Avto: har safar eng yaqini tanlanadi. O'z tartibingizni «Tartibni xaritada chizish» orqali saqlang.");
- $('sPlan').textContent=m==='my'?'Rejani boshidan boshlash':"Yo'nalishni qaytadan tuzish"}
+ $('sPlan').textContent=m==='my'?'Rejani boshidan boshlash':"Yo'nalishni qaytadan tuzish";
+ if(has){const pts=D.my.map(byId).filter(Boolean),base=$('omTxt').textContent;$('omTxt').textContent=base+` Rejangiz uzunligi: taxminan ${fmtKm(seqLine(pts)*1.3)}…`;
+  seqRoad(pts.concat([D.fin])).then(r=>{$('omTxt').textContent=base+` Rejangiz uzunligi: ${fmtKm(r.legs.slice(0,-1).reduce((a,b)=>a+b,0))}, pul topshirishgacha jami ${fmtKm(r.tot)}.`}).catch(()=>{})}}
 $('om').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;if(b.dataset.m==='my'&&!(D.my&&D.my.length)){toast('Avval tartibni xaritada chizing');startDraw();return}
  D.om=b.dataset.m;delete D.pin;qCache=null;persist();omShow();if(D.om==='auto')makePlan(true);else{toast("Mening rejam bo'yicha");refresh()}if(mode==='nav')startNav()});
 $('theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;D.theme=b.dataset.t;persist();applyTheme()});
