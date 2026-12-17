@@ -406,6 +406,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <div class="set">
   <label class="sw-row"><span>Terminaldan chiqqanda avtomatik "olindi" va keyingisiga yo'l</span><input type="checkbox" id="oAuto"></label>
   <label class="sw-row"><span>Ovozli ko'rsatma</span><input type="checkbox" id="oVoice"></label>
+  <label class="sw-row"><span>Avto masshtab (tezlik va manzilga qarab)</span><input type="checkbox" id="oAz"></label>
   <label class="sw-row"><span>Kamera ogohlantirishi (signal bilan)</span><input type="checkbox" id="oCam"></label>
   <label class="sw-row"><span>Yengil rejim (sekin monitorlar uchun, shaffoflik o'chadi)</span><input type="checkbox" id="oLite"></label>
  </div>
@@ -703,7 +704,7 @@ const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],ht
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:9,maxZoom:19,bounceAtZoomLimits:false,wheelPxPerZoomLevel:120}).setView([D.T[0].lat,D.T[0].lon],13);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'}).addTo(map);
- map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn)navZ=Math.min(18,Math.max(14,map.getZoom()))});
+ map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn){const z=map.getZoom();if(z!==navZ)azManual();navZ=Math.min(18,Math.max(14,z))}});
  camLayer=L.layerGroup().addTo(map);gestures();
  {const ct=map.getContainer(),H=document.documentElement;let mvT=0;const on=()=>{clearTimeout(mvT);H.classList.add('moving')},off=()=>{clearTimeout(mvT);mvT=setTimeout(()=>H.classList.remove('moving'),350)};
   ct.addEventListener('touchstart',on,{passive:true});ct.addEventListener('touchend',off,{passive:true});ct.addEventListener('touchcancel',off,{passive:true});
@@ -830,13 +831,13 @@ function updateNav(){
   $('barr').innerHTML=`<g transform="rotate(${rel??0} 32 34)"><path d="M32 58V14" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M20 26l12-12 12 12" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   navStats(dT,0,0);$('bn').classList.add('hide');
   showBan(fmt(dT),rel==null?'Manzil: '+['shimol','shimoli-sharq','sharq','janubi-sharq','janub','janubi-g\'arb','g\'arb','shimoli-g\'arb'][Math.round(b/45)%8]+' tomonda':'Manzil shu tomonda','to\'g\'ri chiziq bo\'yicha');
-  if(Date.now()-rerouteAt>15000)routeTo(tg);return}
+  autoZoom(dT,null);if(Date.now()-rerouteAt>15000)routeTo(tg);return}
  const p=project();
  if(routeL&&p.d<45){const g=nav.g,i=p.i,a=g[i],b=g[Math.min(i+1,g.length-1)],ll=[[a.lat+(b.lat-a.lat)*p.t,a.lon+(b.lon-a.lon)*p.t]];for(let j=i+1;j<g.length;j++)ll.push([g[j].lat,g[j].lon]);routeL.eachLayer(l=>l.setLatLngs(ll))}
  if(p.d>45){offCount++;if(offCount>=3){toast("Yo'l qayta hisoblanmoqda");routeTo(tg)}}else offCount=0;
  const left=Math.max(0,nav.total-p.along);
  const s=nav.steps.find(s=>nav.cum[s.gi]>p.along+8)||nav.steps[nav.steps.length-1];
- const toTurn=Math.max(0,nav.cum[s.gi]-p.along);
+ const toTurn=Math.max(0,nav.cum[s.gi]-p.along);autoZoom(left,s.maneuver.type==='arrive'?null:toTurn);
  $('barr').innerHTML=arrowSVG(s);const eta=nav.total>0?Math.max(1,Math.round(nav.dur*left/nav.total/60)):0;showBan(fmt(toTurn),instr(s),s.name||'');
  navStats(left,eta,nav.total>0?p.along/nav.total:0);
  const si=nav.steps.indexOf(s),s2=nav.steps[si+1];if(s2&&s.maneuver.type!=='arrive'&&nav.cum[s2.gi]-nav.cum[s.gi]<500){$('bn').innerHTML=`<span>Keyin</span><svg viewBox="0 0 64 64">${arrowSVG(s2)}</svg><span>${esc(instr(s2))}</span>`;$('bn').classList.remove('hide')}else $('bn').classList.add('hide');
@@ -1076,6 +1077,15 @@ function report(){const d=new Date(),day=wday();const L=[`Hisobot ${String(d.get
 $('sCopy').addEventListener('click',async()=>{const txt=report();try{await navigator.clipboard.writeText(txt);toast('Nusxalandi. Telegramga joylang.')}catch(e){const ta=$('repTa');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();toast("Matnni belgilab, 'Copy' ni bosing")}});
 let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
 let rotOn=false,rotA=0,navZ=17,ovw=false,mvA=null;
+let azHold=0,azAt=0,azV=null;
+function azManual(){azHold=Date.now()+45000}
+function autoZoom(toEnd,toTurn){if(!rotOn||D.az===false||look||Date.now()<azHold)return;
+ const v=(pos.spd||0)*3.6;azV=azV==null?v:azV*.6+v*.4;
+ let z=navZ>=17?(azV>33?(azV>63?15:16):17):navZ===16?(azV<27?17:azV>63?15:16):(azV<57?(azV<27?17:16):15);
+ if(toTurn!=null&&toTurn<130&&azV<45)z=Math.max(z,17);
+ if(toEnd!=null){if(toEnd<170)z=18;else if(toEnd<450)z=Math.max(z,17);else if(toEnd<900)z=Math.max(z,16)}
+ const tN=Date.now();if(z===navZ)return;if(z<navZ&&tN-azAt<5000)return;if(z>navZ&&tN-azAt<2000)return;
+ azAt=tN;navZ=z}
 const PERSP=1500;const tilt=()=>document.documentElement.classList.contains('lite')?0:40;
 function carPt(){const W=$('app').clientWidth,H=$('app').clientHeight,sh=$('sheet').getBoundingClientRect();
  if(W>H&&W>=700)return{x:Math.round((sh.right+W)/2),y:Math.round(H*.74),W,H};
@@ -1121,10 +1131,10 @@ function gestures(){const el=$('map');const act=()=>rotOn||flat;
    gst.moved=true;e.preventDefault();if(rotOn)lookStart();else follow=false;const [px,py]=toPlane(dx,dy);map.panBy([-px,-py],{animate:false});gst.x=ts[0].clientX;gst.y=ts[0].clientY;return}
   if(ts.length>=2){if(gst.n!==2){const g=gInfo(ts);gst={n:2,...g,z0:map.getZoom(),a0:rotA}}e.preventDefault();if(rotOn)lookStart();const g=gInfo(ts);
    let da=g.ang-gst.ang;da=((da+540)%360)-180;if(Math.abs(da)>4||gst.rotating){gst.rotating=true;rotA=gst.a0+da;applyTr();carRot()}
-   const lo=rotOn?14:9,hi=rotOn?18:19;const z=Math.max(lo,Math.min(hi,Math.round(gst.z0+Math.log2(g.d/Math.max(1,gst.d))*1.2)));if(z!==map.getZoom()){map.setZoom(z,{animate:false});if(rotOn)navZ=z}}},{passive:false});
+   const lo=rotOn?14:9,hi=rotOn?18:19;const z=Math.max(lo,Math.min(hi,Math.round(gst.z0+Math.log2(g.d/Math.max(1,gst.d))*1.2)));if(z!==map.getZoom()){if(rotOn){navZ=z;azManual()}map.setZoom(z,{animate:false})}}},{passive:false});
  const end=e=>{if(!gst)return;if(e.touches.length===0){if(rotOn&&look)lookLater();gst=null}else if(e.touches.length===1&&act())gst={n:1,x:e.touches[0].clientX,y:e.touches[0].clientY,moved:true};else if(!act())gst=null};
  el.addEventListener('touchend',end,{passive:true});el.addEventListener('touchcancel',end,{passive:true})}
-function enterRot(){if(!map)return;if(flat)exitFlat();$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;map.options.minZoom=14;mapBox(true);map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();map.options.scrollWheelZoom='center'}navView(false)}
+function enterRot(){if(!map)return;if(flat)exitFlat();$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;azHold=0;azV=null;map.options.minZoom=14;mapBox(true);map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();map.options.scrollWheelZoom='center'}navView(false)}
 function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;map.options.minZoom=9;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);lookEnd(true);map.dragging.enable();map.touchZoom.enable();map.doubleClickZoom.enable();map.options.scrollWheelZoom=true;map.setView(c,map.getZoom(),{animate:false})}
 function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
 function navView(anim){if(!rotOn||!pos||!map||look)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
@@ -1156,12 +1166,12 @@ $('drwC').addEventListener('click',()=>{if(drawSeq){drawSeq=[];drawStyle()}});
 $('drwX').addEventListener('click',endDraw);
 $('drwS').addEventListener('click',()=>{if(!drawSeq||!drawSeq.length)return;const n=drawSeq.length,miss=D.T.length-n;D.my=drawSeq.slice();D.om='my';D.myFrom=null;delete D.pin;qCache=null;persist();endDraw();refresh();
  toast(`Rejangiz saqlandi: ${n} ta aparat`+(miss?`. ${miss} tasi tanlanmadi, ular oxirida`:''))});
-$('bCtr').addEventListener('click',()=>{if(mode==='nav'&&rotOn&&look){lookEnd();return}if(mode==='nav'){if(rotOn){exitRot();ovw=true;follow=false;$('bCtr').classList.add('ov');
+$('bCtr').addEventListener('click',()=>{if(mode==='nav'&&rotOn&&look){azHold=0;lookEnd();return}if(mode==='nav'){if(rotOn){exitRot();ovw=true;follow=false;$('bCtr').classList.add('ov');
   if(routeL){const b=L.latLngBounds([]);routeL.eachLayer(l=>b.extend(l.getBounds()));if(pos)b.extend([pos.lat,pos.lon]);map.fitBounds(b.pad(.15))}toast("Umumiy ko'rinish. Navigatsiyaga qaytish: ko'k tugma")}
   else{ovw=false;follow=true;enterRot()}return}
  follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
-$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
+$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oAz').checked=D.az!==false;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
 function sheetTo(dir){const sh=$('sheet'),nv=$('app').classList.contains('nav');
  if(dir==='down'){if(sh.classList.contains('full'))sh.classList.remove('full');else sh.classList.add('mini')}
@@ -1177,6 +1187,7 @@ $('sheet').addEventListener('touchend',e=>{if(swY==null)return;const dy=e.change
 const LK='marshrut-lite';function applyLite(){let on=false;try{on=localStorage.getItem(LK)==='1'}catch(e){}document.documentElement.classList.toggle('lite',on);return on}applyLite();
 $('oLite').addEventListener('change',e=>{try{localStorage.setItem(LK,e.target.checked?'1':'0')}catch(x){}applyLite()});
 $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
+$('oAz').addEventListener('change',e=>{D.az=e.target.checked;azHold=0;persist()});
 $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(D.voice)say('Ovoz yoqildi')});
 $('oCam').addEventListener('change',e=>{D.camWarn=e.target.checked;persist();if(D.camWarn){unlockAudio();beep(1)}});
 function omShow(){const has=!!(D.my&&D.my.length),m=D.om==='my'&&has?'my':'auto';document.querySelectorAll('#om button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
