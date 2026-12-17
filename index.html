@@ -483,6 +483,10 @@ function padKey(k){const p=$('pin');if(k==='del')p.value=p.value.slice(0,-1);els
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.type==='submit')return;padKey(b.dataset.k||b.textContent.trim())});
 document.addEventListener('keydown',e=>{if($('lock').classList.contains('hide'))return;if(/^\d$/.test(e.key)){padKey(e.key);e.preventDefault()}else if(e.key==='Backspace'){padKey('del');e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();$('fLock').requestSubmit()}});
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+const wday=()=>(D&&D.day)||today();
+const hasMarks=()=>!!(D&&(Object.keys(D.done).length||Object.keys(D.skip).length));
+function touchDay(){if(D.day!==today()&&!hasMarks())D.day=today()}
+const dayAge=d=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(d||'');if(!m)return 99;const a=new Date(+m[1],m[2]-1,+m[3]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-a)/864e5)};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function fixObj(D){D.done=D.done||{};D.skip=D.skip||{};D.info=D.info||{};D.issues=D.issues||[];D.log=D.log||{};D.myCams=D.myCams||[];D.bad=D.bad||[];D.cams=D.cams||null;D.mt=D.mt||{};
  if(D.auto===undefined)D.auto=true;if(D.voice===undefined)D.voice=false;if(D.camWarn===undefined)D.camWarn=true;D.theme=D.theme||'auto';D.fin=D.fin||{lat:41.245108,lon:69.315107};return D}
@@ -817,12 +821,12 @@ $('bCam').addEventListener('click',()=>{if(!pos){toast('GPS hali topilmadi');ret
 /* ---------- arrival ---------- */
 /* ---------- odometer ---------- */
 const fmtKm=m=>(m/1000).toFixed(1)+' km';let kmSavedAt=0;
-function KM(){const t=today();if(!D.km||D.km.day!==t){if(D.km&&D.km.m>0){D.kmHist=(D.kmHist||[]).filter(h=>h.day!==D.km.day).concat([{day:D.km.day,m:Math.round(D.km.m),st:D.km.st,en:D.km.en}]).slice(-60)}D.km={day:t,m:0,st:null,en:null,last:null}}return D.km}
+function KM(){const t=wday();if(!D.km||D.km.day!==t){if(D.km&&D.km.m>0){D.kmHist=(D.kmHist||[]).filter(h=>h.day!==D.km.day).concat([{day:D.km.day,m:Math.round(D.km.m),st:D.km.st,en:D.km.en}]).slice(-60)}D.km={day:t,m:0,st:null,en:null,last:null}}return D.km}
 function kmStart(){const k=KM();if(k.pz){pzEnd();return}if(k.st&&!k.en)return;if(!k.st)k.st=Date.now();k.en=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal()}
 function kmSave(){if(Date.now()-kmSavedAt>20000){kmSavedAt=Date.now();saveLocal()}}
 async function kmGap(a,b,d){let add=d*1.3;try{const j=await fetchJSON(`${OSRM}/route/v1/driving/${a.lon.toFixed(6)},${a.lat.toFixed(6)};${b.lon.toFixed(6)},${b.lat.toFixed(6)}?overview=false`,{},10000);if(j.code==='Ok'&&j.routes&&j.routes[0])add=Math.min(j.routes[0].distance,d*2.5)}catch(e){}
  const k=D&&D.km;if(k&&k.st&&!k.en&&!k.pz){k.m+=add;kmSavedAt=0;kmSave()}}
-function kmTick(){const k=D.km;if(!k||k.day!==today()||!k.st||k.en||k.pz||!pos||pos.acc>35)return;const p={lat:pos.lat,lon:pos.lon,t:Date.now()};if(!k.last){k.last=p;return}
+function kmTick(){const k=D.km;if(!k||k.day!==wday()||!k.st||k.en||k.pz||!pos||pos.acc>35)return;const p={lat:pos.lat,lon:pos.lon,t:Date.now()};if(!k.last){k.last=p;return}
  const d=geo(k.last,p),dt=Math.max(1,(p.t-k.last.t)/1000);if(d<Math.max(12,pos.acc*.8))return;
  const a=k.last;k.last=p;if(dt>60&&d>300){kmGap(a,p,d);return}if(d/dt>60)return;k.m+=d;kmSave()}
 function kmStop(silent){const k=KM();if(!k.st||k.en)return;if(k.pz)pzEnd(true);k.en=Date.now();saveLocal();if(!silent)toast('Bugun yurilgan masofa: '+fmtKm(k.m))}
@@ -831,7 +835,7 @@ function pzMs(k){return (k.pt||0)+(k.pz?Date.now()-k.pz:0)}
 function pzStart(){const k=KM();if(!k.st||k.en||k.pz)return;if(mode==='nav')stopNav();k.pz=Date.now();k.last=null;saveLocal();pzShow();refresh();toast('Pauza: km hisoblanmaydi. Ishga qaytganda «Davom etish» ni bosing')}
 function pzEnd(quiet){const k=KM();if(!k.pz)return;k.pt=(k.pt||0)+(Date.now()-k.pz);k.pz=null;k.last=pos&&pos.acc<=35?{lat:pos.lat,lon:pos.lon,t:Date.now()}:null;saveLocal();pzShow();if(!quiet)toast('Davom etilmoqda. Km yana hisoblanadi')}
 let pzTm=null;
-function pzShow(){const k=D&&D.km,on=!!(k&&k.day===today()&&k.pz);$('pz').classList.toggle('hide',!on);clearInterval(pzTm);pzTm=null;
+function pzShow(){const k=D&&D.km,on=!!(k&&k.day===wday()&&k.pz);$('pz').classList.toggle('hide',!on);clearInterval(pzTm);pzTm=null;
  if(on){const u=()=>{$('pzT').textContent=`${hm(new Date(k.pz))} dan · ${fmtDur(Date.now()-k.pz)} · ishda ${fmtKm(k.m)}`};u();pzTm=setInterval(u,30000)}}
 $('bPz').addEventListener('click',pzStart);
 $('pzGo').addEventListener('click',()=>{pzEnd();$('bGo').click()});
@@ -840,7 +844,7 @@ function kmInfo(){const k=KM();const L=[];L.push(k.st?`Bugun: ${fmtKm(k.m)}`+` (
  $('kmStop').classList.toggle('hide',!(k.st&&!k.en))}
 $('kmStop').addEventListener('click',()=>{kmStop();kmInfo();$('rep').textContent=report();refresh()});
 $('kmRes').addEventListener('click',()=>$('kmResC').classList.remove('hide'));$('kmResN').addEventListener('click',()=>$('kmResC').classList.add('hide'));
-$('kmResY').addEventListener('click',()=>{D.km={day:today(),m:0,st:null,en:null,last:null};saveLocal();$('kmResC').classList.add('hide');kmInfo();refresh();toast('Km nolga tushirildi')});
+$('kmResY').addEventListener('click',()=>{D.km={day:wday(),m:0,st:null,en:null,last:null};saveLocal();$('kmResC').classList.add('hide');kmInfo();refresh();toast('Km nolga tushirildi')});
 function checkArrival(){
  const tg=target();if(!pos)return;const d=geo(pos,tg);
  if(D.km&&D.km.st&&!D.km.en&&!remaining().length&&geo(pos,D.fin)<80){kmStop(true);toast('Pul topshirish joyi. Bugun yurilgan: '+fmtKm(D.km.m))}
@@ -853,7 +857,7 @@ function checkArrival(){
   const nt=info(tg.t).note;
   $('arr').innerHTML=`<b>Yetib keldingiz: kalit ${esc(tg.t.k)}</b>${tg.t.t?' · '+esc(tg.t.t):''}${nt?'<br>'+esc(nt):''}<br><span class="sm">${D.auto?'Pulni olib, joydan jilsangiz avtomatik "olindi" bo\'ladi.':'Pulni olgach "Olindi" ni bosing.'}</span>`;$('arr').classList.remove('hide');$('sheet').classList.remove('mini')}}
 function logEv(t,w){const k=id(t);D.log[k]=D.log[k]||{};if(w==='in'&&!D.log[k].in)D.log[k].in=Date.now();if(w==='out')D.log[k].out=Date.now();persist()}
-function collect(t,auto){const tg0=target(),off=!(tg0.t&&id(tg0.t)===id(t))&&remaining().length>1;if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);D.done[id(t)]=true;D.day=today();logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
+function collect(t,auto){const tg0=target(),off=!(tg0.t&&id(tg0.t)===id(t))&&remaining().length>1;if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);touchDay();D.done[id(t)]=true;logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
  toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();
  if(!off&&D.plan&&remaining().length){const rem=remaining(),rest=D.plan.map(byId).filter(x=>x&&isLeft(x));rem.forEach(x=>{if(!rest.includes(x))rest.push(x)});const pin=D.pin&&rest.find(x=>id(x)===D.pin);let o2=sweep(t,rest);if(pin)o2=[pin,...o2.filter(x=>x!==pin)];
   const nk=o2.map(id);if(nk.join()!==rest.map(id).join()){D.plan=nk;D.planV=2;qCache=null;persist();refresh()}}
@@ -862,8 +866,8 @@ function collect(t,auto){const tg0=target(),off=!(tg0.t&&id(tg0.t)===id(t))&&rem
 /* ---------- UI ---------- */
 let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2600)}
 const yaLink=p=>`https://yandex.ru/maps/?rtext=~${p.lat}%2C${p.lon}&rtt=auto`;
-function refresh(){if(D&&D.km){const k=D.km;$('app').classList.toggle('kmon',!!(k.day===today()&&k.st&&!k.en&&!k.pz))}
- if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'')+(D.km&&D.km.day===today()&&D.km.st?` · ${fmtKm(D.km.m)}`:'');$('pg').style.width=(n/tot*100)+'%';
+function refresh(){if(D&&D.km){const k=D.km;$('app').classList.toggle('kmon',!!(k.day===wday()&&k.st&&!k.en&&!k.pz))}
+ if(!D)return;const tot=D.T.length,n=tot-remaining().length;$('cnt').textContent=`${Object.keys(D.done).length} / ${tot} olindi`+(Object.keys(D.skip).length?` · ${Object.keys(D.skip).length} o'tkazildi`:'')+(D.km&&D.km.day===wday()&&D.km.st?` · ${fmtKm(D.km.m)}`:'');$('pg').style.width=(n/tot*100)+'%';
  const q=queue(),tg=target();$('bYa').href=yaLink(tg);
  if(tg.fin){$('tdot').style.background='#10201a';$('tdot').style.color='#fff';$('tdot').textContent='₸';$('tk').textContent='Pul topshirish';$('ti').textContent='Hamma terminallar tugadi'+(pos?' · '+fmt(geo(pos,tg)):'');$('bOk').classList.add('hide');$('bIss').classList.add('hide');$('bTms').classList.add('hide');$('bCall').classList.add('hide');$('nk').classList.add('hide')}
  else{const t=tg.t,os=openState(t),ph=phoneOf(t),nt=info(t).note;$('tdot').style.background=col(t.c)[0];$('tdot').style.color='#111';$('tdot').textContent=n+1;
@@ -888,8 +892,8 @@ function showOnMap(k){const t=byId(k),m=mk[k];if(!t||!m)return;$('pList').classL
  if(rotOn){exitRot();ovw=true;$('bCtr').classList.add('ov')}follow=false;map.setView([t.lat,t.lon],Math.max(map.getZoom(),16),{animate:false});setTimeout(()=>m.openPopup(),60)}
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b){const li=e.target.closest('li');if(li)showOnMap(li.dataset.k);return}const k=b.closest('li').dataset.k,a=b.dataset.a;
  if(a==='edit'){openEdit(byId(k));return}
- if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k]}else{const t=byId(k),tg0=target();D.done[k]=true;D.log[k]=D.log[k]||{};D.log[k].out=Date.now();
-  if(t&&pos&&geo(pos,t)<200&&!(tg0.t&&id(tg0.t)===k)&&remaining().length&&!planning){D.day=today();arrived=null;qCache=null;persist();makePlan(true,'Tartib shu joydan qayta tuzildi').then(()=>{renderList();if(mode==='nav')startNav()});return}}D.day=today()}
+ if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k]}else{const t=byId(k),tg0=target();touchDay();D.done[k]=true;D.log[k]=D.log[k]||{};D.log[k].out=Date.now();
+  if(t&&pos&&geo(pos,t)<200&&!(tg0.t&&id(tg0.t)===k)&&remaining().length&&!planning){arrived=null;qCache=null;persist();makePlan(true,'Tartib shu joydan qayta tuzildi').then(()=>{renderList();if(mode==='nav')startNav()});return}}D.day=today()}
  else{unlockAudio();delete D.skip[k];D.pin=k;D.plan=[k,...(D.plan||[]).filter(x=>x!==k)];$('pList').classList.add('hide');$('lq').value='';arrived=null;qCache=null;persist();refresh();ovw=false;startNav();return}
  arrived=null;qCache=null;persist();refresh();renderList()});
 let editId=null;
@@ -997,13 +1001,13 @@ $('bTms').addEventListener('click',()=>{const tg=target();if(!tg.t)return;const 
 $('bIss').addEventListener('click',()=>{const tg=target();if(!tg.t)return;issT=tg.t;$('iTitle').textContent='Muammo · kalit '+tg.t.k;
  $('iOpts').innerHTML=ISS.map((s,i)=>`<label class="opt"><input type="radio" name="iss" value="${i}"${i===0?' checked':''}> ${esc(s)}</label>`).join('');$('iText').value='';$('pIss').classList.remove('hide')});
 function saveIss(skip){const v=+(document.querySelector('input[name=iss]:checked')||{value:0}).value;
- D.issues.push({k:id(issT),key:issT.k,t:issT.t,type:ISS[v],text:$('iText').value.trim(),at:Date.now(),day:today()});
+ D.issues.push({k:id(issT),key:issT.k,t:issT.t,type:ISS[v],text:$('iText').value.trim(),at:Date.now(),day:wday()});
  if(skip){D.skip[id(issT)]=true;arrived=null;qCache=null;$('arr').classList.add('hide')}
  persist();$('pIss').classList.add('hide');toast('Muammo saqlandi'+(skip?", keyingisiga o'tamiz":''));refresh();if(skip)startNav()}
 $('fIss').addEventListener('submit',e=>{e.preventDefault();saveIss(true)});
 $('iStay').addEventListener('click',()=>saveIss(false));
 $('cIss').addEventListener('click',()=>$('pIss').classList.add('hide'));
-function report(){const d=new Date(),day=today();const L=[`Hisobot ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`,`Olindi: ${Object.keys(D.done).length} / ${D.T.length}`];
+function report(){const d=new Date(),day=wday();const L=[`Hisobot ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`,`Olindi: ${Object.keys(D.done).length} / ${D.T.length}`];
  const lg=D.T.filter(t=>D.done[id(t)]).map(t=>({t,l:D.log[id(t)]||{}})).sort((a,b)=>(a.l.out||0)-(b.l.out||0));
  const first=lg.find(x=>x.l.in||x.l.out),last=lg[lg.length-1];if(first&&last&&last.l.out)L.push(`Ish vaqti: ${hm(new Date(first.l.in||first.l.out))} – ${hm(new Date(last.l.out))}`);
  if(lg.length){L.push('','Olinganlar:');lg.forEach(x=>L.push(`- ${x.t.k}${x.t.t?' ('+x.t.t+')':''}${x.l.in?' '+hm(new Date(x.l.in)):''}${x.l.out?'–'+hm(new Date(x.l.out)):''}`))}
@@ -1083,6 +1087,16 @@ $('sPlan').addEventListener('click',async()=>{delete D.pin;$('pSet').classList.a
 $('sFin').addEventListener('click',()=>{if(!pos){toast('Avval GPS topilsin');return}D.fin={lat:pos.lat,lon:pos.lon};D.plan=null;qCache=null;persist();drawPoints();refresh();$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);toast('Pul topshirish joyi saqlandi')});
 $('sCams').addEventListener('click',()=>{toast('Kameralar yuklanmoqda…');loadCams(true)});
 $('sDay').addEventListener('click',()=>$('dayC').classList.remove('hide'));$('dayN').addEventListener('click',()=>$('dayC').classList.add('hide'));
+/* a work day ends when the driver says so, not at midnight */
+function dayCheck(){if(!D||D.day===today()||!hasMarks()){if(D&&D.day!==today()&&!hasMarks())D.day=today();return}
+ const left=remaining().length;
+ if(!left||dayAge(D.day)>=3){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500);return}
+ if(D.dayOk===today())return;
+ if(D.km&&D.km.day===D.day&&D.km.pz){D.dayOk=today();saveLocal();setTimeout(()=>toast(`Kechagi ish davom etmoqda: ${Object.keys(D.done).length} ta olingan, ${left} ta qoldi`),600);return}
+ const a=$('arr');a.innerHTML=`<b>Kechagi ish tugamagan</b><br>${Object.keys(D.done).length} / ${D.T.length} olingan, ${left} ta qoldi.<div class="two" style="margin-top:10px"><button class="pri" id="dayGo">Davom etish</button><button id="dayNew">Yangi kun</button></div>`;
+ a.classList.remove('hide');$('sheet').classList.remove('mini');
+ $('dayGo').onclick=()=>{D.dayOk=today();saveLocal();a.classList.add('hide');refresh();toast('Davom etamiz: belgilar saqlandi')};
+ $('dayNew').onclick=()=>{newDay();a.classList.add('hide');stopNav();refresh();toast('Yangi kun boshlandi')}}
 function newDay(){const before=snap(D);D.done={};D.skip={};D.log={};D.plan=null;delete D.pin;delete D.planAt;D.day=today();D.issues=D.issues.filter(x=>Date.now()-x.at<14*864e5);
  const mid=new Date();mid.setHours(0,0,0,0);const after=snap(D);for(const k of new Set([...Object.keys(before),...Object.keys(after)]))if(before[k]!==after[k])D.mt[k]=Math.max(D.mt[k]||0,mid.getTime());
  PREV=after;qCache=null;arrived=null;persist()}
@@ -1136,7 +1150,7 @@ async function sessResume(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'
  resumeNav=sessionStorage.getItem('marshrut-nav')==='1';start();return true}catch(e){KEY=null;D=null;sessClear();return false}}
 function start(){sessSave();
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
- if(D.day!==today()&&(Object.keys(D.done).length||Object.keys(D.skip).length)){newDay();setTimeout(()=>toast('Yangi kun: belgilar tozalandi'),500)}
+ dayCheck();
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();pzShow();if(A)sync()}
 function fixH(){let h=innerHeight;if(navigator.standalone){const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);h=Math.max(h,innerWidth>innerHeight?a:b)}document.documentElement.style.setProperty('--appH',h+'px')}
 fixH();addEventListener('orientationchange',()=>setTimeout(fixH,300));document.addEventListener('focusout',()=>setTimeout(()=>{window.scrollTo(0,0);fixH()},100));
