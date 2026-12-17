@@ -93,7 +93,6 @@ textarea{min-height:84px;resize:vertical}
 
 #bCtr.ov{background:var(--blue);color:#fff}
 #map{position:absolute;inset:0;background:#e5ebe8}
-.leaflet-tile{filter:saturate(.82) brightness(1.03) contrast(.97)}
 .night #map{background:#151c19}
 .night .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.7)}
 .leaflet-control-attribution{pointer-events:none;font-size:9px;background:rgba(255,255,255,.5)!important;border-radius:0 0 8px 0}
@@ -119,6 +118,10 @@ textarea{min-height:84px;resize:vertical}
 .fab{position:absolute;right:10px;z-index:500;display:grid;gap:10px;top:calc(12px + env(safe-area-inset-top))}
 #app.nav .fab{top:calc(12px + env(safe-area-inset-top))}
 .fab button{border-radius:50%;width:54px;height:54px;padding:0;color:var(--ink)}
+.fab .glass,#spd.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass2);box-shadow:0 4px 14px rgba(0,0,0,.22)}
+/* while the finger moves the map: no live blur anywhere */
+html.moving .glass,html.moving #ban,html.moving #cam{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.moving .glass{background:var(--glass2)}
+html.moving .km{transition:none}
 .fab button svg.i{width:24px;height:24px}
 #bCtr{color:var(--blue)}#bCam{color:var(--red)}
 #bFull{display:none;color:var(--acc)}html.canfs #bFull{display:grid}
@@ -682,10 +685,13 @@ function applyTheme(){if(!D)return;let night=D.theme==='night';
 let map,mk={},meM=null,accC=null,routeL=null,finM=null,camLayer=null,follow=true;
 const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],html:`<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${h||0}deg)"><circle cx="17" cy="17" r="15" fill="#1e88e5" stroke="#fff" stroke-width="3"/><path d="M17 7l6 15-6-3.5-6 3.5z" fill="#fff"/></svg>`});
 function initMap(){
- if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([D.T[0].lat,D.T[0].lon],13);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
- map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn)navZ=map.getZoom()});
+ if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:9,maxZoom:19,bounceAtZoomLimits:false,wheelPxPerZoomLevel:120}).setView([D.T[0].lat,D.T[0].lon],13);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'}).addTo(map);
+ map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn)navZ=Math.min(18,Math.max(14,map.getZoom()))});
  camLayer=L.layerGroup().addTo(map);
+ {const ct=map.getContainer(),H=document.documentElement;let mvT=0;const on=()=>{clearTimeout(mvT);H.classList.add('moving')},off=()=>{clearTimeout(mvT);mvT=setTimeout(()=>H.classList.remove('moving'),350)};
+  ct.addEventListener('touchstart',on,{passive:true});ct.addEventListener('touchend',off,{passive:true});ct.addEventListener('touchcancel',off,{passive:true});
+  ct.addEventListener('wheel',()=>{on();off()},{passive:true});map.on('zoomstart',()=>{if(!rotOn)on()});map.on('zoomend moveend',()=>{if(H.classList.contains('moving'))off()})}
  map.getContainer().addEventListener('click',e=>{const pb=e.target.closest('[data-p]');if(pb){const k=pb.closest('.tp').dataset.k,t=byId(k),a=pb.dataset.p;map.closePopup();if(!t)return;
   if(a==='edit'){openEdit(t);return}
   if(a==='done'){if(D.done[k]||D.skip[k]){delete D.done[k];delete D.skip[k];arrived=null;qCache=null;persist();refresh();toast('Qaytarildi')}else{unlockAudio();collect(t,false)}return}
@@ -1026,7 +1032,7 @@ function carPt(){const W=$('app').clientWidth,H=$('app').clientHeight,sh=$('shee
 function mapBox(on){const el=$('map'),app=$('app'),car=$('car');
  if(on){const c=carPt(),T=tilt(),t=T*Math.PI/180,P=PERSP,dx=Math.max(c.x,c.W-c.x);
   const need=(h,up)=>{const u=up?h*P/Math.max(1,P*Math.cos(t)-h*Math.sin(t)):h*P/(P*Math.cos(t)+h*Math.sin(t));const f=up?(P+u*Math.sin(t))/P:Math.max(.3,(P-u*Math.sin(t))/P);return Math.hypot(u,dx*f)};
-  const r=Math.round(Math.min(1300,Math.max(need(c.y,true),need(c.H-c.y,false))*1.06+24));
+  const r=Math.round(Math.min(1200,Math.max(need(c.y,true),need(c.H-c.y,false))*1.06+24));
   Object.assign(el.style,{width:2*r+'px',height:2*r+'px',left:(c.x-r)+'px',top:(c.y-r)+'px',right:'auto',bottom:'auto'});
   app.style.perspective=T?P+'px':'';app.style.perspectiveOrigin=c.x+'px '+c.y+'px';car.style.left=c.x+'px';car.style.top=c.y+'px';app.classList.add('rot3d');applyTr()}
  else{el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';rotA=0;app.style.perspective='';app.classList.remove('rot3d')}
@@ -1034,8 +1040,8 @@ function mapBox(on){const el=$('map'),app=$('app'),car=$('car');
 function applyTr(){$('map').style.transform=`rotateX(${tilt()}deg) rotateZ(${rotA}deg)`}
 let boxT=0;const reBox=()=>{cancelAnimationFrame(boxT);boxT=requestAnimationFrame(()=>{if(rotOn){mapBox(true);navView(false)}})};
 if(window.ResizeObserver)new ResizeObserver(reBox).observe(document.getElementById('sheet'));
-function enterRot(){if(!map)return;$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;mapBox(true);map.dragging.disable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom='center'}navView(false)}
-function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);map.dragging.enable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom=true;map.setView(c,map.getZoom(),{animate:false})}
+function enterRot(){if(!map)return;$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;map.options.minZoom=14;mapBox(true);map.dragging.disable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom='center'}navView(false)}
+function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;map.options.minZoom=9;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);map.dragging.enable();map.options.touchZoom=map.options.scrollWheelZoom=map.options.doubleClickZoom=true;map.setView(c,map.getZoom(),{animate:false})}
 function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
 function navView(anim){if(!rotOn||!pos||!map)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
  map.setView([pos.lat,pos.lon],navZ,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
@@ -1126,7 +1132,8 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  if(!meM){accC=L.circle([pos.lat,pos.lon],{radius:c.accuracy,weight:1,color:'#1e88e5',fillOpacity:.1,interactive:false}).addTo(map);meM=L.marker([pos.lat,pos.lon],{icon:meIcon(pos.head),interactive:false,zIndexOffset:1000}).addTo(map);if(follow)map.setView([pos.lat,pos.lon],15)}
  else{meM.setLatLng([pos.lat,pos.lon]);accC.setLatLng([pos.lat,pos.lon]).setRadius(c.accuracy);}
  checkArrival();updateNav();
- if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
+ const fingers=document.documentElement.classList.contains('moving');
+ if(fingers||document.hidden){}else if(mode==='nav'&&rotOn)navView(true);else if(follow&&mode==='nav')map.panTo([pos.lat,pos.lon],{animate:true,duration:.5});
  {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn?-rotA:pos.head)||0}deg)`}
  if(resumeNav&&mode!=='nav'){resumeNav=false;sessReplan=true;startNav()}
  if(!D.plan&&!planning){sessReplan=true;makePlan(true)}else if(!sessReplan&&!planning&&mode!=='nav'){sessReplan=true;if(farFromPlan())makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi")}
