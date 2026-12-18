@@ -409,6 +409,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
   <label class="sw-row"><span>Terminaldan chiqqanda avtomatik "olindi" va keyingisiga yo'l</span><input type="checkbox" id="oAuto"></label>
   <label class="sw-row"><span>Ovozli ko'rsatma</span><input type="checkbox" id="oVoice"></label>
   <label class="sw-row"><span>Avto masshtab (tezlik va manzilga qarab)</span><input type="checkbox" id="oAz"></label>
+  <label class="sw-row"><span>Internetsiz xarita (Toshkent)</span><input type="checkbox" id="oMap"></label>
   <label class="sw-row"><span>Kamera ogohlantirishi (signal bilan)</span><input type="checkbox" id="oCam"></label>
   <label class="sw-row"><span>Yengil rejim (sekin monitorlar uchun, shaffoflik o'chadi)</span><input type="checkbox" id="oLite"></label>
  </div>
@@ -448,7 +449,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
   <button id="sNew" class="danger">Yangi fayl yuklash (eskisi o'chadi)</button>
   <div class="row2 hide" id="newC"><button id="newY" class="danger">Ha, o'chirish</button><button id="newN">Yo'q</button></div>
  </div>
- <p class="sm" style="margin:16px 4px">Internetsiz: ko'rilgan xarita joylari saqlanadi, GPS va "olindi" internetsiz ishlaydi. Yo'lni hisoblash uchun internet kerak.<br>Yo'llar: OSRM. Xarita va kameralar: © OpenStreetMap.</p>
+ <p class="sm" style="margin:16px 4px">Internetsiz: Toshkent xaritasi va yo'llari telefonga bir marta yuklanadi (taxminan 11 MB). Keyin yo'l hisoblash, navigatsiya, GPS va "olindi" internetsiz ishlaydi. Toshkentdan tashqarida internet kerak.<br>Xarita va yo'llar: © OpenStreetMap ishtirokchilari, Overture Maps. Kameralar va belgilar: OpenStreetMap.</p>
 </div></div>
 <div class="toast hide" id="toast"></div>
 </div>
@@ -673,7 +674,7 @@ function sweep(start,ord){const r=[],left=ord.slice();let from=start;
 function localPlan(start,rest,F){if(!rest.length)return[];const pts=[start||rest[0],...rest,F];
  const C=pts.map(a=>pts.map(b=>geo(a,b)));return solvePath(C).map(i=>rest[i-1])}
 async function tablePlan(start,rest,F){
- const pts=[start,...rest,F];if(pts.length>100&&!pts.every(rtIn))throw new Error('big');const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
+ const pts=[start,...rest,F];await rtWait();if(pts.length>100&&!pts.every(rtIn))throw new Error('big');const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
  const j=await fetchJSON(`${OSRM}/table/v1/driving/${q}?annotations=duration,distance`,{},20000);
  if(j.code!=='Ok'||!j.durations||j.durations.length!==pts.length)throw new Error(j.code||'table');
  const n=pts.length,C=j.durations.map((r,i)=>r.map((v,k)=>{if(i===k)return 0;const ds=j.distances&&j.distances[i]?j.distances[i][k]:null;
@@ -681,17 +682,17 @@ async function tablePlan(start,rest,F){
  /* bad roads: penalise legs passing near a marked "no road" point is unknowable here; keep durations */
  return solvePath(C).map(i=>rest[i-1])}
 /* ---------- offline router (lib/router.js in a worker, Tashkent OSM graph) ---------- */
-const DATA={graph:'data/graph-v1.bin.gz',names:'data/names-v1.json',poi:'data/poi-v1.json',map:'data/map-v1.bin'};
+const DATA={graph:'data/graph-v1.bin.gz',names:'data/names-v1.json',map:'data/map-v1.bin'};
 /* ---------- offline vector map of Tashkent (data/map-v1.bin, drawn by lib/protomaps-leaflet.js) ---------- */
-let osmL=null,vecL=null,OMAP=null;
+let osmL=null,vecL=null,vecLN=null,OMAP=null,omapTried=false;
 function omapUse(){return !!(OMAP&&D&&D.omap!==false&&D.T.concat([D.fin]).every(p=>p.lat>OMAP.box[0]&&p.lat<OMAP.box[2]&&p.lon>OMAP.box[1]&&p.lon<OMAP.box[3]))}
 async function omapLoad(){try{
- const r=await fetch(DATA.map);if(!r.ok)return;const blob=await r.blob();const h=new DataView(await blob.slice(0,8).arrayBuffer());if(h.getUint32(0,true)!==0x3154524d)return;
+ const r=await fetch(DATA.map);if(!r.ok)throw 0;const blob=await r.blob();const h=new DataView(await blob.slice(0,8).arrayBuffer());if(h.getUint32(0,true)!==0x3154524d)throw 0;
  const n=h.getUint32(4,true),ib=new DataView(await blob.slice(8,8+n*20).arrayBuffer()),idx=new Map();let S=90,W=180,N=-90,E=-180;
  for(let i=0;i<n;i++){const o=i*20,z=ib.getUint8(o),x=ib.getUint32(o+4,true),y=ib.getUint32(o+8,true);idx.set(z+'/'+x+'/'+y,[ib.getUint32(o+12,true),ib.getUint32(o+16,true)]);
   if(z===12){const k=2**z,lo=x/k*360-180,lo2=(x+1)/k*360-180,la=t=>Math.atan(Math.sinh(Math.PI*(1-2*t/k)))*180/Math.PI;S=Math.min(S,la(y+1));N=Math.max(N,la(y));W=Math.min(W,lo);E=Math.max(E,lo2)}}
  if(!window.protomapsL)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/protomaps-leaflet.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
- OMAP={blob,idx,box:[S,W,N,E]};omapApply()}catch(e){}}
+ OMAP={blob,idx,box:[S,W,N,E]}}catch(e){}finally{omapTried=true;omapApply()}}
 const omapSrc={async getZxy(z,x,y){const e=OMAP&&OMAP.idx.get(z+'/'+x+'/'+y);if(!e)return undefined;const st=OMAP.blob.slice(e[0],e[0]+e[1]).stream().pipeThrough(new DecompressionStream('gzip'));return{data:await new Response(st).arrayBuffer()}},async getHeader(){return{}}};
 function omapRules(){const P=protomapsL,w=(a,b)=>z=>z<=12?a*.6:z>=17?b*2.2:a+(b-a)*(z-12)/5;
  const rd=(k,c,a,b,mz)=>({dataLayer:'roads',minzoom:mz||0,filter:(z,f)=>f.props.kind===k,symbolizer:new P.LineSymbolizer({color:c,width:w(a,b),lineCap:'round',lineJoin:'round'})});
@@ -707,13 +708,16 @@ function omapRules(){const P=protomapsL,w=(a,b)=>z=>z<=12?a*.6:z>=17?b*2.2:a+(b-
  label:[
   {dataLayer:'roads',minzoom:14,symbolizer:new P.LineLabelSymbolizer({labelProps:['name'],fill:'#3a3a3a',stroke:'#ffffff',width:3,font:'600 12px system-ui,sans-serif'})},
   {dataLayer:'places',symbolizer:new P.CenteredTextSymbolizer({labelProps:['name'],fill:'#4a4a4a',stroke:'#ffffff',width:3,font:z=>z<13?'700 13px system-ui,sans-serif':'600 12px system-ui,sans-serif'})}]}}
-function omapApply(){if(!map)return;const use=omapUse();
- if(use&&!vecL){const R=omapRules();vecL=protomapsL.leafletLayer({url:omapSrc,maxDataZoom:14,paintRules:R.paint,labelRules:R.label,backgroundColor:'#f2efe9',attribution:'© OpenStreetMap'})}
- if(use){if(osmL&&map.hasLayer(osmL))map.removeLayer(osmL);if(!map.hasLayer(vecL))vecL.addTo(map)}
- else{if(vecL&&map.hasLayer(vecL))map.removeLayer(vecL);if(osmL&&!map.hasLayer(osmL))osmL.addTo(map)}}
-const RT={w:null,ok:false,box:null,n:0,cb:new Map()};
+function omapApply(){if(!map||!osmL)return;const use=omapUse(),rot=rotOn||flat;
+ const mk=lab=>{const R=omapRules();return protomapsL.leafletLayer({url:omapSrc,maxDataZoom:14,devicePixelRatio:lab?undefined:1,paintRules:R.paint,labelRules:lab?R.label:[],backgroundColor:'#f2efe9',attribution:'© OpenStreetMap, Overture Maps'})};
+ if(use){if(!vecL)vecL=mk(true);if(rot&&!vecLN)vecLN=mk(false);const want=rot?vecLN:vecL,other=rot?vecL:vecLN;
+  if(map.hasLayer(osmL))map.removeLayer(osmL);if(other&&map.hasLayer(other))map.removeLayer(other);if(!map.hasLayer(want))want.addTo(map)}
+ else{[vecL,vecLN].forEach(l=>{if(l&&map.hasLayer(l))map.removeLayer(l)});if(!map.hasLayer(osmL))osmL.addTo(map)}}
+const RT={w:null,ok:false,box:null,n:0,cb:new Map(),ready:null};
 function rtInit(){if(RT.w)return;try{RT.w=new Worker('lib/router.js');RT.w.onmessage=e=>{const q=e.data,c=RT.cb.get(q.id);if(c){RT.cb.delete(q.id);q.ok?c[0](q.res):c[1](new Error(q.err))}};
- const abs=x=>new URL(x,location.href).href;rtCall('init',{files:{graph:abs(DATA.graph),names:abs(DATA.names)}},120000).then(r=>{RT.ok=true;RT.box=r.box;qCache=null}).catch(()=>{})}catch(e){}}
+ const abs=x=>new URL(x,location.href).href;RT.ready=rtCall('init',{files:{graph:abs(DATA.graph),names:abs(DATA.names)}},120000).then(r=>{RT.ok=true;RT.box=r.box;qCache=null}).catch(()=>{})}catch(e){}}
+/* wait (a little) for the offline graph before asking the internet */
+async function rtWait(){if(RT.ready&&!RT.ok)await Promise.race([RT.ready,new Promise(r=>setTimeout(r,20000))])}
 function rtCall(op,a,ms=60000){return new Promise((res,rej)=>{const id=++RT.n;RT.cb.set(id,[res,rej]);RT.w.postMessage({id,op,...a});setTimeout(()=>{if(RT.cb.has(id)){RT.cb.delete(id);rej(new Error('timeout'))}},ms)})}
 const rtIn=p=>RT.ok&&p&&p.lat>RT.box[0]&&p.lat<RT.box[2]&&p.lon>RT.box[1]&&p.lon<RT.box[3];
 const bad4=()=>(D&&D.bad||[]).map(b=>({lat:b.lat,lon:b.lon}));
@@ -725,7 +729,7 @@ async function rtOSRM(u){const m=u.match(/\/(route|table|trip)\/v1\/driving\/([^
  if(pts.length===2&&/steps=true/.test(m[3]||'')){const b=(m[3]||'').match(/bearings=(\d+)/);return await rtCall('route',{a:pts[0],b:pts[1],head:b?+b[1]:null,bad:bad4()},20000)}
  const legs=[];let tot=0;for(let i=0;i+1<pts.length;i++){const r=await rtCall('route',{a:pts[i],b:pts[i+1],head:null,bad:bad4()},20000);if(!r)return null;legs.push({distance:r.routes[0].distance});tot+=r.routes[0].distance}
  return{code:'Ok',routes:[{distance:tot,legs}]}}
-async function fetchJSON(u,opt={},ms=15000){if(RT.ok&&u.startsWith(OSRM)){try{const r=await rtOSRM(u);if(r&&r.code==='Ok')return r}catch(e){}}
+async function fetchJSON(u,opt={},ms=15000){if(u.startsWith(OSRM))await rtWait();if(RT.ok&&u.startsWith(OSRM)){try{const r=await rtOSRM(u);if(r&&r.code==='Ok')return r}catch(e){}}
  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...opt,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function roadPlan(start,rest,F){
  if(!rest.length)return[];
@@ -753,7 +757,7 @@ let map,mk={},meM=null,accC=null,routeL=null,finM=null,camLayer=null,follow=true
 const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],html:`<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${h||0}deg)"><circle cx="17" cy="17" r="15" fill="#1e88e5" stroke="#fff" stroke-width="3"/><path d="M17 7l6 15-6-3.5-6 3.5z" fill="#fff"/></svg>`});
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:9,maxZoom:19,bounceAtZoomLimits:false,wheelPxPerZoomLevel:120}).setView([D.T[0].lat,D.T[0].lon],13);
- osmL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'});if(!omapUse())osmL.addTo(map);
+ osmL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'});if(omapTried)omapApply();
  map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn){const z=map.getZoom();if(z!==navZ)azManual();navZ=Math.min(18,Math.max(14,z))}});
  camLayer=L.layerGroup().addTo(map);gestures();
  {const ct=map.getContainer(),H=document.documentElement;let mvT=0;const on=()=>{clearTimeout(mvT);H.classList.add('moving')},off=()=>{clearTimeout(mvT);mvT=setTimeout(()=>H.classList.remove('moving'),350)};
@@ -795,16 +799,15 @@ function drawPoints(){
  D.T.forEach(t=>{const m=L.marker([t.lat,t.lon],{icon:kmIcon(t,''),keyboard:false}).addTo(map);m._sig='';
   if(drawSeq)m.on('click',()=>drawTap(id(t)));else m.bindPopup(()=>tPop(t),{maxWidth:280,autoPanPaddingTopLeft:[10,80],autoPanPaddingBottomRight:[10,260]});mk[id(t)]=m});
  if(finM)finM.remove();finM=L.circleMarker([D.fin.lat,D.fin.lon],{radius:11,weight:4,color:'#fff',fillColor:'#10201a',fillOpacity:1}).addTo(map).bindTooltip('Pul topshirish',{permanent:true,direction:'right'})}
-function allCams(){return (POI?POI.cams:((D.cams&&D.cams.list)||[])).concat(D.myCams)}
+function allCams(){return ((D.cams&&D.cams.list)||[]).concat(D.myCams)}
 /* road signs from the offline OSM data: speed limit of the current road, traffic lights, stop / give-way signs */
-let POI=null,poiL=null,poiAt=null,limNow=0,limAsk=0;
-async function poiLoad(){try{const a=await (await fetch(DATA.poi)).json();POI={cams:a.filter(x=>x.k==='cam').map((x,i)=>({id:'p'+i,lat:x.lat,lon:x.lon,mx:x.mx?String(x.mx):''})),signs:a.filter(x=>x.k!=='cam')};if(map){drawCams();camInfo()}}catch(e){}}
+let poiL=null,poiAt=null,limNow=0,limAsk=0;
 const SIGN={sig:'<svg viewBox="0 0 16 16"><rect x="4.5" y="0.5" width="7" height="15" rx="2" fill="#222"/><circle cx="8" cy="3.6" r="1.7" fill="#ff3b30"/><circle cx="8" cy="8" r="1.7" fill="#ffcc00"/><circle cx="8" cy="12.4" r="1.7" fill="#34c759"/></svg>',
  stop:'STOP',give:'<svg viewBox="0 0 16 16"><path d="M1 2h14L8 15z" fill="#fff" stroke="#e53935" stroke-width="2.2" stroke-linejoin="round"/></svg>'};
-function poiDraw(){if(!map||!POI||!pos)return;if(!poiL)poiL=L.layerGroup().addTo(map);
+function poiDraw(){const SG=D.cams&&D.cams.signs;if(!map||!SG||!pos)return;if(!poiL)poiL=L.layerGroup().addTo(map);
  const show=mode==='nav'&&map.getZoom()>=15;if(!show){if(poiAt){poiL.clearLayers();poiAt=null}return}
  if(poiAt&&geo(poiAt,pos)<300)return;poiAt={lat:pos.lat,lon:pos.lon};poiL.clearLayers();
- for(const x of POI.signs){if(geo(x,pos)>1500)continue;L.marker([x.lat,x.lon],{icon:L.divIcon({className:'poi-w',html:`<div class="poi ${x.k}">${SIGN[x.k]||''}</div>`,iconSize:[22,22]}),interactive:false,keyboard:false}).addTo(poiL)}}
+ for(const x of SG){if(geo(x,pos)>1500)continue;L.marker([x.lat,x.lon],{icon:L.divIcon({className:'poi-w',html:`<div class="poi ${x.k}">${SIGN[x.k]||''}</div>`,iconSize:[22,22]}),interactive:false,keyboard:false}).addTo(poiL)}}
 function limTick(){if(mode!=='nav'||!rtIn(pos)){if(limNow){limNow=0;$('lim').classList.remove('on')}return}const t=Date.now();if(t-limAsk<2500)return;limAsk=t;
  rtCall('snap',{lat:pos.lat,lon:pos.lon,head:pos.spd>3?pos.head:null},5000).then(r=>{limNow=r&&r.mx||0;const e=$('lim');e.textContent=limNow||'';e.classList.toggle('on',!!limNow)}).catch(()=>{})}
 function drawCams(){camLayer.clearLayers();(D.bad||[]).forEach(c=>{L.circleMarker([c.lat,c.lon],{radius:9,weight:3,color:'#fff',fillColor:'#111',fillOpacity:1}).addTo(camLayer).bindPopup(`<b>Yo'l yo'q</b><br><span style="font-size:12px">Bu joydan yo'l tuzilmaydi</span><br><button data-delbad="${esc(c.id)}">O'chirish</button>`)});allCams().forEach(c=>{const own=!!c.own;const m=L.circleMarker([c.lat,c.lon],{radius:6,weight:2,color:'#fff',fillColor:own?'#8e24aa':'#c62828',fillOpacity:1}).addTo(camLayer);
@@ -915,15 +918,17 @@ function beep(n){if(!actx)return;try{for(let i=0;i<n;i++){const o=actx.createOsc
 /* ---------- cameras ---------- */
 let camAlert={},camPrev={},camHide=0;
 async function loadCams(force){
- if(!force&&D.cams&&Date.now()-D.cams.at<7*864e5)return;
+ if(!force&&D.cams&&D.cams.signs&&Date.now()-D.cams.at<7*864e5)return;
  const pts=D.T.concat([D.fin]);const S=Math.min(...pts.map(p=>p.lat))-.04,N=Math.max(...pts.map(p=>p.lat))+.04,W=Math.min(...pts.map(p=>p.lon))-.05,E=Math.max(...pts.map(p=>p.lon))+.05;
- const q=`[out:json][timeout:25];(node["highway"="speed_camera"](${S},${W},${N},${E});node["enforcement"](${S},${W},${N},${E}););out;`;
+ const q=`[out:json][timeout:40];(node["highway"~"^(speed_camera|traffic_signals|stop|give_way)$"](${S},${W},${N},${E});node["enforcement"](${S},${W},${N},${E}););out;`;
  try{const j=await fetchJSON(OVP,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},30000);
-  const list=(j.elements||[]).filter(e=>e.type==='node'&&isFinite(e.lat)).map(e=>({id:'o'+e.id,lat:e.lat,lon:e.lon,mx:(e.tags&&e.tags.maxspeed)||''}));
-  D.cams={at:Date.now(),list};persist();drawCams();if(force)toast(`Kameralar yangilandi: ${list.length} ta`)}
+  const el=(j.elements||[]).filter(e=>e.type==='node'&&isFinite(e.lat)),hw=e=>(e.tags&&e.tags.highway)||'';
+  const list=el.filter(e=>hw(e)==='speed_camera'||(e.tags&&e.tags.enforcement)).map(e=>({id:'o'+e.id,lat:e.lat,lon:e.lon,mx:(e.tags&&e.tags.maxspeed)||''}));
+  const signs=el.filter(e=>/^(traffic_signals|stop|give_way)$/.test(hw(e))).map(e=>({k:{traffic_signals:'sig',stop:'stop',give_way:'give'}[hw(e)],lat:+e.lat.toFixed(6),lon:+e.lon.toFixed(6)}));
+  D.cams={at:Date.now(),list,signs};persist();drawCams();if(force)toast(`Kameralar yangilandi: ${list.length} ta`)}
  catch(e){if(force)toast('Kameralarni yuklab bo\'lmadi (internet?)')}
  camInfo()}
-function camInfo(){$('camTxt').textContent=`OpenStreetMap'dan: ${POI?POI.cams.length:(D.cams&&D.cams.list.length)||0} ta, o'zingiz qo'shgan: ${D.myCams.length} ta`+(D.cams?' · yangilangan '+new Date(D.cams.at).toLocaleDateString():'')}
+function camInfo(){$('camTxt').textContent=`OpenStreetMap'dan: ${(D.cams&&D.cams.list.length)||0} ta, o'zingiz qo'shgan: ${D.myCams.length} ta`+(D.cams?' · yangilangan '+new Date(D.cams.at).toLocaleDateString():'')}
 function checkCams(){
  if(!D.camWarn||!pos)return;const now=Date.now();let hit=null;
  for(const c of allCams()){const d=geo(pos,c);const pv=camPrev[c.id];camPrev[c.id]=d;if(d>450)continue;
@@ -1174,10 +1179,10 @@ let flat=false;
 function enterFlat(){if(flat||rotOn||!map)return;if(map.touchZoom._zooming)try{map.touchZoom._onTouchEnd()}catch(e){}
  const el=$('map'),app=$('app'),W=app.clientWidth,H=app.clientHeight,ctr=map.getCenter(),z=map.getZoom(),r=Math.ceil(Math.hypot(W,H)/2)+16;
  Object.assign(el.style,{width:2*r+'px',height:2*r+'px',left:(W/2-r)+'px',top:(H/2-r)+'px',right:'auto',bottom:'auto'});el.classList.add('flat');
- map.invalidateSize({pan:false});map.setView(ctr,z,{animate:false});map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();flat=true;$('bN').classList.remove('hide')}
+ map.invalidateSize({pan:false});map.setView(ctr,z,{animate:false});map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();flat=true;$('bN').classList.remove('hide');omapApply()}
 function exitFlat(){if(!flat||!map)return;const el=$('map'),ctr=map.getCenter(),z=map.getZoom();flat=false;rotA=0;
  el.style.width=el.style.height=el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';el.style.removeProperty('--kr');el.classList.remove('flat');
- map.invalidateSize({pan:false});map.setView(ctr,z,{animate:false});map.dragging.enable();map.touchZoom.enable();map.doubleClickZoom.enable();$('bN').classList.add('hide');
+ map.invalidateSize({pan:false});map.setView(ctr,z,{animate:false});map.dragging.enable();map.touchZoom.enable();map.doubleClickZoom.enable();$('bN').classList.add('hide');omapApply();
  const m=meM&&meM.getElement()?.querySelector('svg');if(m&&pos)m.style.transform=`rotate(${pos.head||0}deg)`}
 function gestures(){const el=$('map');const act=()=>rotOn||flat;
  el.addEventListener('touchstart',e=>{const ts=e.touches;
@@ -1195,8 +1200,8 @@ function gestures(){const el=$('map');const act=()=>rotOn||flat;
    const lo=rotOn?14:9,hi=rotOn?18:19;const z=Math.max(lo,Math.min(hi,Math.round(gst.z0+Math.log2(g.d/Math.max(1,gst.d))*1.2)));if(z!==map.getZoom()){if(rotOn){navZ=z;azManual()}map.setZoom(z,{animate:false})}}},{passive:false});
  const end=e=>{if(!gst)return;if(e.touches.length===0){if(rotOn&&look)lookLater();gst=null}else if(e.touches.length===1&&act())gst={n:1,x:e.touches[0].clientX,y:e.touches[0].clientY,moved:true};else if(!act())gst=null};
  el.addEventListener('touchend',end,{passive:true});el.addEventListener('touchcancel',end,{passive:true})}
-function enterRot(){if(!map)return;if(flat)exitFlat();$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;azHold=0;azV=null;map.options.minZoom=14;mapBox(true);map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();map.options.scrollWheelZoom='center'}navView(false)}
-function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;map.options.minZoom=9;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);lookEnd(true);map.dragging.enable();map.touchZoom.enable();map.doubleClickZoom.enable();map.options.scrollWheelZoom=true;map.setView(c,map.getZoom(),{animate:false})}
+function enterRot(){if(!map)return;if(flat)exitFlat();$('bCtr').classList.remove('ov');if(!rotOn){rotOn=true;navZ=17;azHold=0;azV=null;map.options.minZoom=14;mapBox(true);map.dragging.disable();map.touchZoom.disable();map.doubleClickZoom.disable();map.options.scrollWheelZoom='center';omapApply()}navView(false)}
+function exitRot(){$('bCtr').classList.remove('ov');if(!rotOn||!map)return;rotOn=false;map.options.minZoom=9;const c=pos?[pos.lat,pos.lon]:map.getCenter();mapBox(false);lookEnd(true);map.dragging.enable();map.touchZoom.enable();map.doubleClickZoom.enable();map.options.scrollWheelZoom=true;map.setView(c,map.getZoom(),{animate:false});omapApply()}
 function navHead(){if(pos&&pos.head!=null&&pos.spd>4)return pos.head;if(nav&&nav.g&&pos){const p=project();if(p.d<30){const g=nav.g,i=Math.min(p.i,g.length-2);if(geo(g[i],g[i+1])>3)return bearing(g[i],g[i+1])}}return pos?pos.head:null}
 function navView(anim){if(!rotOn||!pos||!map||look)return;const h=navHead();if(h!=null){const t=-h;rotA+=((t-rotA)%360+540)%360-180;applyTr()}
  map.setView([pos.lat,pos.lon],navZ,{animate:!!anim,pan:{duration:.9,easeLinearity:1}});
@@ -1232,7 +1237,7 @@ $('bCtr').addEventListener('click',()=>{if(mode==='nav'&&rotOn&&look){azHold=0;l
   else{ovw=false;follow=true;enterRot()}return}
  follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
-$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oAz').checked=D.az!==false;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
+$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oAz').checked=D.az!==false;$('oMap').checked=D.omap!==false;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
 function sheetTo(dir){const sh=$('sheet'),nv=$('app').classList.contains('nav');
  if(dir==='down'){if(sh.classList.contains('full'))sh.classList.remove('full');else sh.classList.add('mini')}
@@ -1248,6 +1253,7 @@ $('sheet').addEventListener('touchend',e=>{if(swY==null)return;const dy=e.change
 const LK='marshrut-lite';function applyLite(){let on=false;try{on=localStorage.getItem(LK)==='1'}catch(e){}document.documentElement.classList.toggle('lite',on);return on}applyLite();
 $('oLite').addEventListener('change',e=>{try{localStorage.setItem(LK,e.target.checked?'1':'0')}catch(x){}applyLite()});
 $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
+$('oMap').addEventListener('change',e=>{D.omap=e.target.checked;persist();omapApply();if(D.omap&&!OMAP)toast("Xarita hali yuklanmagan")});
 $('oAz').addEventListener('change',e=>{D.az=e.target.checked;azHold=0;persist()});
 $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(D.voice)say('Ovoz yoqildi')});
 $('oCam').addEventListener('change',e=>{D.camWarn=e.target.checked;persist();if(D.camWarn){unlockAudio();beep(1)}});
@@ -1325,7 +1331,7 @@ async function sessResume(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'
  SALT=unb64(v.s);KEY=await crypto.subtle.importKey('raw',unb64(o.k),{name:'AES-GCM'},true,['encrypt','decrypt']);
  unpack(JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c)))));fixD();if(A){try{CK=await impK(unb64(A.ck))}catch(e){A=null}}
  resumeNav=sessionStorage.getItem('marshrut-nav')==='1';start();return true}catch(e){KEY=null;D=null;sessClear();return false}}
-function start(){sessSave();rtInit();poiLoad();omapLoad();
+function start(){sessSave();rtInit();omapLoad();
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  dayCheck();
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();pzShow();if(A)sync()}

@@ -1,9 +1,9 @@
 /* Offline support: app files network-first, map tiles cache-first (only tiles you have already seen are kept). */
-const APP='marshrut-app-v36',TILES='marshrut-tiles-v1',DATA='marshrut-data-v1',MAXT=6000,TILE_AGE=21*864e5;
+const APP='marshrut-app-v37',TILES='marshrut-tiles-v1',DATA='marshrut-data-v1',MAXT=6000,TILE_AGE=21*864e5;
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','lib/leaflet.js','lib/leaflet.css','lib/jszip.min.js','lib/router.js'];
 /* offline map / road data: versioned file names, kept across app updates, fetched once */
-const DATAF=['data/graph-v1.bin.gz','data/names-v1.json','data/poi-v1.json'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).then(()=>caches.open(DATA)).then(c=>c.addAll(DATAF).catch(()=>{})).then(()=>self.skipWaiting()))});
+const DATAF=['data/graph-v1.bin.gz','data/names-v1.json','data/map-v1.bin'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).then(()=>caches.open(DATA)).then(c=>Promise.all(DATAF.map(u=>c.match(u).then(h=>h||c.add(u)).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==APP&&k!==TILES&&k!==DATA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 let puts=0;
 async function trim(){const c=await caches.open(TILES);const ks=await c.keys();if(ks.length>MAXT)for(const k of ks.slice(0,ks.length-MAXT))await c.delete(k)}
