@@ -120,6 +120,8 @@ textarea{min-height:84px;resize:vertical}
 #app.nav #cam{top:calc(160px + env(safe-area-inset-top))}
 #spd{position:absolute;left:10px;top:42%;z-index:500;width:62px;height:62px;border-radius:50%;display:none;place-items:center;text-align:center;line-height:1;color:var(--ink)}
 #app.nav #spd{display:grid}#spd b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}#spd small{display:block;font-size:10px;font-weight:700;color:var(--mut);margin-top:1px}
+#lim{position:absolute;left:14px;top:calc(42% + 70px);z-index:500;width:54px;height:54px;border-radius:50%;background:#fff;border:6px solid #e53935;display:none;place-items:center;font:800 20px/1 system-ui,sans-serif;color:#111;box-shadow:0 3px 10px rgba(0,0,0,.3)}#app.nav #lim.on{display:grid}#app.drawing #lim{display:none!important}
+.poi-w{background:none;border:0}.poi{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 10px/1 system-ui;transform:rotate(var(--kr,0deg))}.poi svg{width:16px;height:16px}.poi.stop{background:#d32f2f;color:#fff;border-radius:50%}.poi.give{background:transparent;box-shadow:none}
 #spd.fast{color:#fff;background:linear-gradient(160deg,rgba(255,69,58,.92),rgba(200,30,30,.92))}#spd.fast small{color:#ffe0e0}
 #bPz{display:none;color:#b07800;flex-direction:column;gap:0;font-size:10px;font-weight:800;line-height:1}#bPz span{margin-top:2px}#app.kmon #bPz{display:flex}.night #bPz{color:#ffd75e}
 #pz{position:absolute;left:10px;right:76px;top:calc(8px + env(safe-area-inset-top));z-index:560;border-radius:20px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;color:var(--ink)}
@@ -241,7 +243,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .nk,#app.nav #sheet:not(.full) .prog{display:revert}
  #app.nav #sheet:not(.full) .tools,#app.nav #sheet:not(.full) .acts{display:grid}#app.nav #sheet:not(.full) .nk{display:flex}
  #ban{max-width:none;right:76px;padding:10px 18px 10px 12px;grid-template-columns:52px minmax(0,auto)}#ban>svg{width:52px;height:52px}#bd{font-size:32px}#bt{font-size:17px}#bs{font-size:14px}
- #spd,#pz{left:calc(min(400px,38vw) + 18px)}#spd{top:40%;width:76px;height:76px}#spd b{font-size:30px}
+ #spd,#pz{left:calc(min(400px,38vw) + 18px)}#spd{top:40%;width:76px;height:76px}#spd b{font-size:30px}#lim{left:calc(min(400px,38vw) + 26px);top:calc(40% + 86px)}
  #nStop,#nOk{display:none}
  #ban,#cam{left:calc(min(400px,38vw) + 18px)}
  .leaflet-right{left:calc(min(400px,38vw) + 16px)}
@@ -323,7 +325,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
 <div id="cam" class="hide"></div>
 <div id="drw" class="glass hide"><div class="dh"><b>✏️ Tartib chizish</b><span id="drwN"></span></div><div class="sm">Aparatlarni borish tartibida ketma-ket bosing. Qayta bossangiz olib tashlanadi.</div><div id="drwK"></div>
  <div class="db"><button id="drwU">↶ Orqaga</button><button id="drwC">Tozalash</button><button id="drwX">Bekor</button><button id="drwS" class="pri">Saqlash</button></div></div>
-<div id="spd" class="glass" aria-label="Tezlik"><div><b id="spdV">0</b><small>km/soat</small></div></div>
+<div id="lim" aria-label="Tezlik chegarasi"></div><div id="spd" class="glass" aria-label="Tezlik"><div><b id="spdV">0</b><small>km/soat</small></div></div>
 <div id="pz" class="glass hide"><div><b>⏸ Pauza</b><small id="pzT"></small></div><button id="pzGo">Davom etish</button></div>
 <div class="fab">
  <button id="bList" class="glass" aria-label="Ro'yxat"><svg class="i"><use href="#ic-list"/></svg></button>
@@ -671,14 +673,60 @@ function sweep(start,ord){const r=[],left=ord.slice();let from=start;
 function localPlan(start,rest,F){if(!rest.length)return[];const pts=[start||rest[0],...rest,F];
  const C=pts.map(a=>pts.map(b=>geo(a,b)));return solvePath(C).map(i=>rest[i-1])}
 async function tablePlan(start,rest,F){
- const pts=[start,...rest,F];if(pts.length>100)throw new Error('big');const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
+ const pts=[start,...rest,F];if(pts.length>100&&!pts.every(rtIn))throw new Error('big');const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
  const j=await fetchJSON(`${OSRM}/table/v1/driving/${q}?annotations=duration,distance`,{},20000);
  if(j.code!=='Ok'||!j.durations||j.durations.length!==pts.length)throw new Error(j.code||'table');
  const n=pts.length,C=j.durations.map((r,i)=>r.map((v,k)=>{if(i===k)return 0;const ds=j.distances&&j.distances[i]?j.distances[i][k]:null;
   if(v==null)return geo(pts[i],pts[k])*0.3; return v+(ds!=null?ds/50:0)}));
  /* bad roads: penalise legs passing near a marked "no road" point is unknowable here; keep durations */
  return solvePath(C).map(i=>rest[i-1])}
-async function fetchJSON(u,opt={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...opt,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+/* ---------- offline router (lib/router.js in a worker, Tashkent OSM graph) ---------- */
+const DATA={graph:'data/graph-v1.bin.gz',names:'data/names-v1.json',poi:'data/poi-v1.json',map:'data/map-v1.bin'};
+/* ---------- offline vector map of Tashkent (data/map-v1.bin, drawn by lib/protomaps-leaflet.js) ---------- */
+let osmL=null,vecL=null,OMAP=null;
+function omapUse(){return !!(OMAP&&D&&D.omap!==false&&D.T.concat([D.fin]).every(p=>p.lat>OMAP.box[0]&&p.lat<OMAP.box[2]&&p.lon>OMAP.box[1]&&p.lon<OMAP.box[3]))}
+async function omapLoad(){try{
+ const r=await fetch(DATA.map);if(!r.ok)return;const blob=await r.blob();const h=new DataView(await blob.slice(0,8).arrayBuffer());if(h.getUint32(0,true)!==0x3154524d)return;
+ const n=h.getUint32(4,true),ib=new DataView(await blob.slice(8,8+n*20).arrayBuffer()),idx=new Map();let S=90,W=180,N=-90,E=-180;
+ for(let i=0;i<n;i++){const o=i*20,z=ib.getUint8(o),x=ib.getUint32(o+4,true),y=ib.getUint32(o+8,true);idx.set(z+'/'+x+'/'+y,[ib.getUint32(o+12,true),ib.getUint32(o+16,true)]);
+  if(z===12){const k=2**z,lo=x/k*360-180,lo2=(x+1)/k*360-180,la=t=>Math.atan(Math.sinh(Math.PI*(1-2*t/k)))*180/Math.PI;S=Math.min(S,la(y+1));N=Math.max(N,la(y));W=Math.min(W,lo);E=Math.max(E,lo2)}}
+ if(!window.protomapsL)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/protomaps-leaflet.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+ OMAP={blob,idx,box:[S,W,N,E]};omapApply()}catch(e){}}
+const omapSrc={async getZxy(z,x,y){const e=OMAP&&OMAP.idx.get(z+'/'+x+'/'+y);if(!e)return undefined;const st=OMAP.blob.slice(e[0],e[0]+e[1]).stream().pipeThrough(new DecompressionStream('gzip'));return{data:await new Response(st).arrayBuffer()}},async getHeader(){return{}}};
+function omapRules(){const P=protomapsL,w=(a,b)=>z=>z<=12?a*.6:z>=17?b*2.2:a+(b-a)*(z-12)/5;
+ const rd=(k,c,a,b,mz)=>({dataLayer:'roads',minzoom:mz||0,filter:(z,f)=>f.props.kind===k,symbolizer:new P.LineSymbolizer({color:c,width:w(a,b),lineCap:'round',lineJoin:'round'})});
+ return{paint:[
+  {dataLayer:'green',symbolizer:new P.PolygonSymbolizer({fill:'#cfe8c2'})},
+  {dataLayer:'water',symbolizer:new P.PolygonSymbolizer({fill:'#a8d2f0'})},
+  {dataLayer:'waterway',symbolizer:new P.LineSymbolizer({color:'#7fb8e6',width:z=>z<14?1.2:z<16?2.5:4})},
+  {dataLayer:'buildings',symbolizer:new P.PolygonSymbolizer({fill:'#dcd6cc',stroke:'#cbc3b6',width:.5})},
+  {dataLayer:'rail',symbolizer:new P.LineSymbolizer({color:'#9a9a9a',width:1.5,dash:[4,3]})},
+  rd('path','#e8e2d8',1,2,14),
+  rd('minor','#cfc8bb',2.6,7.6,13),rd('medium','#d9b25a',3.6,9.2),rd('major','#d68a2e',4.6,11),
+  rd('service','#ffffff',1,3.5,14),rd('minor','#ffffff',1.6,6,12),rd('medium','#ffe8a0',2.6,7.5),rd('major','#ffc46b',3.4,9)],
+ label:[
+  {dataLayer:'roads',minzoom:14,symbolizer:new P.LineLabelSymbolizer({labelProps:['name'],fill:'#3a3a3a',stroke:'#ffffff',width:3,font:'600 12px system-ui,sans-serif'})},
+  {dataLayer:'places',symbolizer:new P.CenteredTextSymbolizer({labelProps:['name'],fill:'#4a4a4a',stroke:'#ffffff',width:3,font:z=>z<13?'700 13px system-ui,sans-serif':'600 12px system-ui,sans-serif'})}]}}
+function omapApply(){if(!map)return;const use=omapUse();
+ if(use&&!vecL){const R=omapRules();vecL=protomapsL.leafletLayer({url:omapSrc,maxDataZoom:14,paintRules:R.paint,labelRules:R.label,backgroundColor:'#f2efe9',attribution:'© OpenStreetMap'})}
+ if(use){if(osmL&&map.hasLayer(osmL))map.removeLayer(osmL);if(!map.hasLayer(vecL))vecL.addTo(map)}
+ else{if(vecL&&map.hasLayer(vecL))map.removeLayer(vecL);if(osmL&&!map.hasLayer(osmL))osmL.addTo(map)}}
+const RT={w:null,ok:false,box:null,n:0,cb:new Map()};
+function rtInit(){if(RT.w)return;try{RT.w=new Worker('lib/router.js');RT.w.onmessage=e=>{const q=e.data,c=RT.cb.get(q.id);if(c){RT.cb.delete(q.id);q.ok?c[0](q.res):c[1](new Error(q.err))}};
+ const abs=x=>new URL(x,location.href).href;rtCall('init',{files:{graph:abs(DATA.graph),names:abs(DATA.names)}},120000).then(r=>{RT.ok=true;RT.box=r.box;qCache=null}).catch(()=>{})}catch(e){}}
+function rtCall(op,a,ms=60000){return new Promise((res,rej)=>{const id=++RT.n;RT.cb.set(id,[res,rej]);RT.w.postMessage({id,op,...a});setTimeout(()=>{if(RT.cb.has(id)){RT.cb.delete(id);rej(new Error('timeout'))}},ms)})}
+const rtIn=p=>RT.ok&&p&&p.lat>RT.box[0]&&p.lat<RT.box[2]&&p.lon>RT.box[1]&&p.lon<RT.box[3];
+const bad4=()=>(D&&D.bad||[]).map(b=>({lat:b.lat,lon:b.lon}));
+/* answers OSRM-style requests from the offline graph; null when it cannot */
+async function rtOSRM(u){const m=u.match(/\/(route|table|trip)\/v1\/driving\/([^?]+)(\?.*)?$/);if(!m)return null;
+ const pts=m[2].split(';').map(x=>{const [lo,la]=x.split(',').map(Number);return{lat:la,lon:lo}});if(!pts.every(rtIn))return null;
+ if(m[1]==='table')return await rtCall('table',{pts,bad:bad4()},180000);
+ if(m[1]!=='route')return null;
+ if(pts.length===2&&/steps=true/.test(m[3]||'')){const b=(m[3]||'').match(/bearings=(\d+)/);return await rtCall('route',{a:pts[0],b:pts[1],head:b?+b[1]:null,bad:bad4()},20000)}
+ const legs=[];let tot=0;for(let i=0;i+1<pts.length;i++){const r=await rtCall('route',{a:pts[i],b:pts[i+1],head:null,bad:bad4()},20000);if(!r)return null;legs.push({distance:r.routes[0].distance});tot+=r.routes[0].distance}
+ return{code:'Ok',routes:[{distance:tot,legs}]}}
+async function fetchJSON(u,opt={},ms=15000){if(RT.ok&&u.startsWith(OSRM)){try{const r=await rtOSRM(u);if(r&&r.code==='Ok')return r}catch(e){}}
+ const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...opt,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function roadPlan(start,rest,F){
  if(!rest.length)return[];
  const pts=[start,...rest,F];const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
@@ -705,7 +753,7 @@ let map,mk={},meM=null,accC=null,routeL=null,finM=null,camLayer=null,follow=true
 const meIcon=h=>L.divIcon({className:'me',iconSize:[34,34],iconAnchor:[17,17],html:`<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${h||0}deg)"><circle cx="17" cy="17" r="15" fill="#1e88e5" stroke="#fff" stroke-width="3"/><path d="M17 7l6 15-6-3.5-6 3.5z" fill="#fff"/></svg>`});
 function initMap(){
  if(map)return;map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:9,maxZoom:19,bounceAtZoomLimits:false,wheelPxPerZoomLevel:120}).setView([D.T[0].lat,D.T[0].lon],13);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'}).addTo(map);
+ osmL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false,updateWhenIdle:true,attribution:'© OpenStreetMap'});if(!omapUse())osmL.addTo(map);
  map.on('dragstart',()=>{follow=false});const zs=()=>map.getContainer().classList.toggle('zs',map.getZoom()<13);map.on('zoomend',zs);zs();map.on('zoomend',()=>{if(rotOn){const z=map.getZoom();if(z!==navZ)azManual();navZ=Math.min(18,Math.max(14,z))}});
  camLayer=L.layerGroup().addTo(map);gestures();
  {const ct=map.getContainer(),H=document.documentElement;let mvT=0;const on=()=>{clearTimeout(mvT);H.classList.add('moving')},off=()=>{clearTimeout(mvT);mvT=setTimeout(()=>H.classList.remove('moving'),350)};
@@ -747,7 +795,18 @@ function drawPoints(){
  D.T.forEach(t=>{const m=L.marker([t.lat,t.lon],{icon:kmIcon(t,''),keyboard:false}).addTo(map);m._sig='';
   if(drawSeq)m.on('click',()=>drawTap(id(t)));else m.bindPopup(()=>tPop(t),{maxWidth:280,autoPanPaddingTopLeft:[10,80],autoPanPaddingBottomRight:[10,260]});mk[id(t)]=m});
  if(finM)finM.remove();finM=L.circleMarker([D.fin.lat,D.fin.lon],{radius:11,weight:4,color:'#fff',fillColor:'#10201a',fillOpacity:1}).addTo(map).bindTooltip('Pul topshirish',{permanent:true,direction:'right'})}
-function allCams(){return ((D.cams&&D.cams.list)||[]).concat(D.myCams)}
+function allCams(){return (POI?POI.cams:((D.cams&&D.cams.list)||[])).concat(D.myCams)}
+/* road signs from the offline OSM data: speed limit of the current road, traffic lights, stop / give-way signs */
+let POI=null,poiL=null,poiAt=null,limNow=0,limAsk=0;
+async function poiLoad(){try{const a=await (await fetch(DATA.poi)).json();POI={cams:a.filter(x=>x.k==='cam').map((x,i)=>({id:'p'+i,lat:x.lat,lon:x.lon,mx:x.mx?String(x.mx):''})),signs:a.filter(x=>x.k!=='cam')};if(map){drawCams();camInfo()}}catch(e){}}
+const SIGN={sig:'<svg viewBox="0 0 16 16"><rect x="4.5" y="0.5" width="7" height="15" rx="2" fill="#222"/><circle cx="8" cy="3.6" r="1.7" fill="#ff3b30"/><circle cx="8" cy="8" r="1.7" fill="#ffcc00"/><circle cx="8" cy="12.4" r="1.7" fill="#34c759"/></svg>',
+ stop:'STOP',give:'<svg viewBox="0 0 16 16"><path d="M1 2h14L8 15z" fill="#fff" stroke="#e53935" stroke-width="2.2" stroke-linejoin="round"/></svg>'};
+function poiDraw(){if(!map||!POI||!pos)return;if(!poiL)poiL=L.layerGroup().addTo(map);
+ const show=mode==='nav'&&map.getZoom()>=15;if(!show){if(poiAt){poiL.clearLayers();poiAt=null}return}
+ if(poiAt&&geo(poiAt,pos)<300)return;poiAt={lat:pos.lat,lon:pos.lon};poiL.clearLayers();
+ for(const x of POI.signs){if(geo(x,pos)>1500)continue;L.marker([x.lat,x.lon],{icon:L.divIcon({className:'poi-w',html:`<div class="poi ${x.k}">${SIGN[x.k]||''}</div>`,iconSize:[22,22]}),interactive:false,keyboard:false}).addTo(poiL)}}
+function limTick(){if(mode!=='nav'||!rtIn(pos)){if(limNow){limNow=0;$('lim').classList.remove('on')}return}const t=Date.now();if(t-limAsk<2500)return;limAsk=t;
+ rtCall('snap',{lat:pos.lat,lon:pos.lon,head:pos.spd>3?pos.head:null},5000).then(r=>{limNow=r&&r.mx||0;const e=$('lim');e.textContent=limNow||'';e.classList.toggle('on',!!limNow)}).catch(()=>{})}
 function drawCams(){camLayer.clearLayers();(D.bad||[]).forEach(c=>{L.circleMarker([c.lat,c.lon],{radius:9,weight:3,color:'#fff',fillColor:'#111',fillOpacity:1}).addTo(camLayer).bindPopup(`<b>Yo'l yo'q</b><br><span style="font-size:12px">Bu joydan yo'l tuzilmaydi</span><br><button data-delbad="${esc(c.id)}">O'chirish</button>`)});allCams().forEach(c=>{const own=!!c.own;const m=L.circleMarker([c.lat,c.lon],{radius:6,weight:2,color:'#fff',fillColor:own?'#8e24aa':'#c62828',fillOpacity:1}).addTo(camLayer);
  m.bindPopup(`<b>Kamera</b>${c.mx?' · '+esc(c.mx)+' km/soat':''}${own?`<br><button data-delcam="${esc(c.id)}">O'chirish</button>`:'<br><span style="font-size:12px">OpenStreetMap</span>'}`)})}
 function txtCol(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#111':'#fff'}
@@ -864,7 +923,7 @@ async function loadCams(force){
   D.cams={at:Date.now(),list};persist();drawCams();if(force)toast(`Kameralar yangilandi: ${list.length} ta`)}
  catch(e){if(force)toast('Kameralarni yuklab bo\'lmadi (internet?)')}
  camInfo()}
-function camInfo(){$('camTxt').textContent=`OpenStreetMap'dan: ${(D.cams&&D.cams.list.length)||0} ta, o'zingiz qo'shgan: ${D.myCams.length} ta`+(D.cams?' · yangilangan '+new Date(D.cams.at).toLocaleDateString():'')}
+function camInfo(){$('camTxt').textContent=`OpenStreetMap'dan: ${POI?POI.cams.length:(D.cams&&D.cams.list.length)||0} ta, o'zingiz qo'shgan: ${D.myCams.length} ta`+(D.cams?' · yangilangan '+new Date(D.cams.at).toLocaleDateString():'')}
 function checkCams(){
  if(!D.camWarn||!pos)return;const now=Date.now();let hit=null;
  for(const c of allCams()){const d=geo(pos,c);const pv=camPrev[c.id];camPrev[c.id]=d;if(d>450)continue;
@@ -1236,7 +1295,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  const here={lat:c.latitude,lon:c.longitude};if(!mvA)mvA=here;else if(geo(mvA,here)>12&&c.accuracy<40){if(h==null||!((c.speed||0)>1))h=bearing(mvA,here);mvA=here}
  let sp=c.speed!=null&&c.speed>=0?c.speed:null;const tN=Date.now();if(sp==null&&spdA&&c.accuracy<40){const dt=(tN-spdA.t)/1000;if(dt>0.5&&dt<8)sp=geo(spdA,here)/dt}if(c.accuracy<40)spdA={...here,t:tN};
  pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,head:h??null,spd:sp||0};
- {const v=Math.round((sp||0)*3.6);$('spdV').textContent=v<3?0:v;$('spd').classList.toggle('fast',v>70)}
+ {const v=Math.round((sp||0)*3.6);$('spdV').textContent=v<3?0:v;$('spd').classList.toggle('fast',v>(limNow?limNow+5:70))}
  if(!D||!map)return;
  $('gps').textContent='GPS ±'+Math.round(c.accuracy)+' m';
  {const w=$('warn'),bad=c.accuracy>35;if(mode==='nav'&&bad){w.textContent=`GPS aniq emas (±${Math.round(c.accuracy)} m): joylashuv noto'g'ri bo'lishi mumkin. Xaritaga emas, yo'lga qarang.`;w.dataset.gps='1';w.classList.remove('hide')}else if(w.dataset.gps){delete w.dataset.gps;w.classList.add('hide')}}
@@ -1248,7 +1307,7 @@ function onPos(p){const c=p.coords;let h=(c.heading!=null&&!isNaN(c.heading)&&c.
  {const el=meM.getElement()?.querySelector('svg');if(el)el.style.transform=`rotate(${(rotOn&&!look?-rotA:pos.head)||0}deg)`}
  if(resumeNav&&mode!=='nav'){resumeNav=false;sessReplan=true;startNav()}
  if(!D.plan&&!planning&&!(D.om==='my'&&D.my&&D.my.length)){sessReplan=true;makePlan(true)}else if(!sessReplan&&!planning&&mode!=='nav'){sessReplan=true;if(farFromPlan())makePlan(true,"Joyingiz o'zgardi: tartib shu yerdan qayta tuzildi")}
- checkCams();kmTick();
+ checkCams();kmTick();limTick();poiDraw();
  const now=Date.now();if(now-lastUI>3000){lastUI=now;refresh()}
  if(mode==='nav'&&nav&&nav.tg){const tg=target();if(tg.lat!==nav.tg.lat||tg.lon!==nav.tg.lon)startNav()}}
 function startGPS(){if(watch!==null)return;if(!navigator.geolocation){$('gps').textContent="GPS yo'q";return}
@@ -1266,7 +1325,7 @@ async function sessResume(){try{const o=JSON.parse(sessionStorage.getItem(SK)||'
  SALT=unb64(v.s);KEY=await crypto.subtle.importKey('raw',unb64(o.k),{name:'AES-GCM'},true,['encrypt','decrypt']);
  unpack(JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.i)},KEY,unb64(v.c)))));fixD();if(A){try{CK=await impK(unb64(A.ck))}catch(e){A=null}}
  resumeNav=sessionStorage.getItem('marshrut-nav')==='1';start();return true}catch(e){KEY=null;D=null;sessClear();return false}}
-function start(){sessSave();
+function start(){sessSave();rtInit();poiLoad();omapLoad();
  PREV=snap(D);show('app');initMap();drawPoints();drawCams();
  dayCheck();
  applyTheme();setTimeout(()=>map.invalidateSize(),60);startGPS();if(pos)onPos({coords:{latitude:pos.lat,longitude:pos.lon,accuracy:pos.acc,heading:pos.head,speed:pos.spd}});refresh();loadCams(false);setSync();pzShow();if(A)sync()}
