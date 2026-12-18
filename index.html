@@ -566,19 +566,21 @@ async function getDoc(){const t=await tok();const r=await fetch(FS+A.uid,{header
 async function putDoc(ut){const t=await tok();const {i,c}=await encC({...D,cams:null});const q=ut?'currentDocument.updateTime='+encodeURIComponent(ut):'currentDocument.exists=false';
  const r=await fetch(FS+A.uid+'?'+q,{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:A.cs},i:{stringValue:i},c:{stringValue:c},at:{integerValue:String(Date.now())}}})});
  if(r.status===400||r.status===409||r.status===412)return false;if(!r.ok)throw new Error('put '+r.status);return true}
-let SY=false,syncT=null,lastSync=0,syncErr='';
+let SY=false,syncT=null,lastSync=0,syncErr='',okAt=0;
 function schedSync(){clearTimeout(syncT);syncT=setTimeout(sync,1500)}
 async function sync(){if(!A||!D||!CK||SY)return;if(cloudDead){syncErr='login eskirgan';setSync();return}if(!navigator.onLine){syncErr='internet yo\'q';setSync();return}
- SY=true;setSync();const me=D;
+ SY=true;setSync();const me=D,t0=Date.now();
  try{for(let n=0;n<4;n++){const r=await getDoc();if(D!==me)return;let R=null;
    if(r&&r.c){if(r.s!==A.cs)throw new Error('parol boshqa qurilmada o\'zgargan');R=fixObj(await decC(r.i,r.c));if(D!==me)return;if(merge(R)){saveLocal();drawPoints();drawCams();refresh()}}
    if(!needPush(R))break;if(await putDoc(r&&r.ut))break}
-  lastSync=Date.now();syncErr=''}
+  lastSync=Date.now();okAt=t0;syncErr=''}
  catch(e){syncErr=/token|get|put|fetch|network/i.test(e.message)?'ulanib bo\'lmadi':e.message}
  finally{SY=false;setSync()}}
 function setSync(){const e=$('syn');if(!D||!A){e.textContent='';return}e.textContent=SY?'☁ …':syncErr?'☁ ✗':lastSync?'☁ ✓':'☁';e.style.color=syncErr?'#c62828':'';
  const st=$('cStat');if(st)st.textContent=`Login: ${A.email}\n`+(syncErr?`Sinxron xatosi: ${syncErr}`:lastSync?`Oxirgi sinxron: ${hm(new Date(lastSync))}`:'Sinxron kutilmoqda…')}
-setInterval(()=>{if(D&&A&&!document.hidden)sync()},15000);
+/* poll the cloud rarely (free quota is shared by every worker): push local changes soon, look for other devices' changes every 5 min or on return to the app */
+setInterval(()=>{if(!D||!A||document.hidden)return;const pend=Object.values(D.mt||{}).some(t=>t>=okAt);if(pend||Date.now()-lastSync>300000)sync()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&A&&Date.now()-lastSync>60000)sync()});
 addEventListener('online',()=>{if(D&&A)sync()});
 async function linkAccount(u,pw,create){
  const j=await idt(create?'signUp':'signInWithPassword',{email:mailOf(u),password:pw});
