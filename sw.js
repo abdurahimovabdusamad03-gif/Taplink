@@ -1,5 +1,5 @@
 /* Offline support: app files network-first, map tiles cache-first (only tiles you have already seen are kept). */
-const APP='marshrut-app-v37',TILES='marshrut-tiles-v1',DATA='marshrut-data-v1',MAXT=6000,TILE_AGE=21*864e5;
+const APP='marshrut-app-v38',TILES='marshrut-tiles-v1',DATA='marshrut-data-v1',MAXT=6000,TILE_AGE=21*864e5;
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','lib/leaflet.js','lib/leaflet.css','lib/jszip.min.js','lib/router.js'];
 /* offline map / road data: versioned file names, kept across app updates, fetched once */
 const DATAF=['data/graph-v1.bin.gz','data/names-v1.json','data/map-v1.bin'];

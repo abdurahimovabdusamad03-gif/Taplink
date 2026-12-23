@@ -444,6 +444,9 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <button type="button" id="lJoin">Mavjud loginga ulash</button></form>
  <h3>Boshqa</h3>
  <div class="set">
+  <button id="sKmz">Aparatlarni xaritaga yuklab olish (.kmz: maps.me, Organic Maps, Google)</button>
+  <button id="sGpx">Aparatlarni .gpx qilib yuklab olish (boshqa navigatorlar uchun)</button>
+  <p class="sm" style="margin:2px 4px 8px">Fayl shifrlanmagan: kalit raqamlari, joylar va telefonlar ochiq turadi. Faqat o'zingizda saqlang, begonaga yubormang.</p>
   <button id="sExp">Zaxira fayl (boshqa qurilmaga ko'chirish)</button>
   <button id="sLock">Qulflash</button>
   <button id="sNew" class="danger">Yangi fayl yuklash (eskisi o'chadi)</button>
@@ -493,6 +496,7 @@ async function readFile(f){
  const x=new DOMParser().parseFromString(txt,'application/xml');const out=[];
  for(const p of x.getElementsByTagName('Placemark')){const c=p.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0];if(!c)continue;
   const [lon,lat]=c.textContent.trim().split(',').map(Number);if(!isFinite(lat)||!isFinite(lon))continue;
+  if((p.getElementsByTagName('name')[0]?.textContent||'').trim()==='Pul topshirish')continue;
   const nm=parseName(p.getElementsByTagName('name')[0]?.textContent,(p.getElementsByTagName('description')[0]?.textContent||'').replace(/<[^>]*>/g,' '));
   const st=(p.getElementsByTagName('styleUrl')[0]?.textContent||'').replace(/^#?placemark-/,'').replace('#','');
   out.push({k:nm.k,t:nm.t,phone:nm.phone,c:st,lat,lon})}
@@ -1286,6 +1290,29 @@ $('dayY').addEventListener('click',()=>{newDay();$('dayC').classList.add('hide')
 $('sNew').addEventListener('click',()=>$('newC').classList.remove('hide'));$('newN').addEventListener('click',()=>$('newC').classList.add('hide'));
 $('newY').addEventListener('click',()=>{try{localStorage.removeItem(VK)}catch(e){}location.reload()});
 $('sLock').addEventListener('click',lockNow);
+/* export the terminals as a map file (maps.me / Organic Maps / Google My Maps / any GPX navigator) */
+function expList(){const ord=(D.om==='my'&&D.my&&D.my.length?D.my:D.plan)||[],pos_=new Map(ord.map((k,i)=>[k,i]));
+ return D.T.slice().sort((a,b)=>(pos_.has(id(a))?pos_.get(id(a)):1e6+(+a.k||0))-(pos_.has(id(b))?pos_.get(id(b)):1e6+(+b.k||0))).map(t=>{const k=id(t),i=pos_.get(k),inf=D.info[k]||{};
+  const desc=[t.t,inf.phone?'Tel: '+inf.phone:'',inf.note||'',D.done[k]?'Bugun olindi':''].filter(Boolean).join('\n');
+  return{t,name:(i!=null?String(i+1).padStart(2,'0')+'. ':'')+(t.k?t.k+' kalit':'Aparat'),desc}})}
+const xesc=v=>String(v).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+function abgr(hex){const h=(hex||'#1e88e5').replace('#','');return 'ff'+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)}
+async function saveFile(name,blob,title){const file=new File([blob],name,{type:blob.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
+ const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Fayl yuklab olindi: '+name)}
+const expDay=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+$('sKmz').addEventListener('click',async()=>{try{const L_=expList(),cols=[...new Set(D.T.map(t=>t.c||'blue'))];
+ const kml=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Marshrut ${expDay()}</name>\n`+
+  cols.map(c=>`<Style id="placemark-${xesc(c)}"><IconStyle><color>${abgr((COL[c]||COL.blue)[0])}</color></IconStyle></Style>`).join('\n')+'\n'+
+  L_.map(x=>`<Placemark><name>${xesc(x.name)}</name>${x.desc?`<description>${xesc(x.desc)}</description>`:''}<styleUrl>#placemark-${xesc(x.t.c||'blue')}</styleUrl><Point><coordinates>${x.t.lon},${x.t.lat},0</coordinates></Point></Placemark>`).join('\n')+
+  `\n<Placemark><name>Pul topshirish</name><styleUrl>#placemark-${cols.includes('red')?'red':xesc(cols[0])}</styleUrl><Point><coordinates>${D.fin.lon},${D.fin.lat},0</coordinates></Point></Placemark>\n</Document></kml>`;
+ const z=new JSZip();z.file('doc.kml',kml);const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.google-earth.kmz'});
+ await saveFile(`marshrut-${expDay()}.kmz`,blob,'Marshrut aparatlar')}catch(e){toast("Faylni yaratib bo'lmadi")}});
+$('sGpx').addEventListener('click',async()=>{try{const L_=expList();
+ const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Marshrut" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Marshrut ${expDay()}</name></metadata>\n`+
+  L_.map(x=>`<wpt lat="${x.t.lat}" lon="${x.t.lon}"><name>${xesc(x.name)}</name>${x.desc?`<desc>${xesc(x.desc)}</desc>`:''}</wpt>`).join('\n')+
+  `\n<wpt lat="${D.fin.lat}" lon="${D.fin.lon}"><name>Pul topshirish</name></wpt>\n</gpx>`;
+ await saveFile(`marshrut-${expDay()}.gpx`,new Blob([gpx],{type:'application/gpx+xml'}),'Marshrut aparatlar')}catch(e){toast("Faylni yaratib bo'lmadi")}});
 $('sExp').addEventListener('click',async()=>{try{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(D)));
  const d=new Date(),name=`marshrut-zaxira-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  const body=JSON.stringify({marshrut:1,s:b64(SALT),i:b64(iv),c:b64(ct)});const file=new File([body],name,{type:'application/json'});
