@@ -1291,10 +1291,7 @@ $('sNew').addEventListener('click',()=>$('newC').classList.remove('hide'));$('ne
 $('newY').addEventListener('click',()=>{try{localStorage.removeItem(VK)}catch(e){}location.reload()});
 $('sLock').addEventListener('click',lockNow);
 /* export the terminals as a map file (maps.me / Organic Maps / Google My Maps / any GPX navigator) */
-function expList(){const ord=(D.om==='my'&&D.my&&D.my.length?D.my:D.plan)||[],pos_=new Map(ord.map((k,i)=>[k,i]));
- return D.T.slice().sort((a,b)=>(pos_.has(id(a))?pos_.get(id(a)):1e6+(+a.k||0))-(pos_.has(id(b))?pos_.get(id(b)):1e6+(+b.k||0))).map(t=>{const k=id(t),i=pos_.get(k),inf=D.info[k]||{};
-  const desc=[t.t,inf.phone?'Tel: '+inf.phone:'',inf.note||'',D.done[k]?'Bugun olindi':''].filter(Boolean).join('\n');
-  return{t,name:(i!=null?String(i+1).padStart(2,'0')+'. ':'')+(t.k?t.k+' kalit':'Aparat'),desc}})}
+function expList(){return D.T.slice().sort((a,b)=>(+a.k||1e9)-(+b.k||1e9)).map(t=>({t,name:(t.k?t.k+' kalit':'Aparat')+(t.t?' '+t.t:''),desc:''}))}
 const xesc=v=>String(v).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
 function abgr(hex){const h=(hex||'#1e88e5').replace('#','');return 'ff'+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)}
 async function saveFile(name,blob,title){const file=new File([blob],name,{type:blob.type});
