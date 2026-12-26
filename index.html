@@ -408,6 +408,7 @@ li .row2 button[data-a=next]{color:var(--blue)}li .row2 button[data-a=done]{colo
  <div class="set">
   <label class="sw-row"><span>Terminaldan chiqqanda avtomatik "olindi" va keyingisiga yo'l</span><input type="checkbox" id="oAuto"></label>
   <label class="sw-row"><span>Ovozli ko'rsatma</span><input type="checkbox" id="oVoice"></label>
+  <label class="sw-row"><span>Yo'nalish pul topshirish joyida tugasin (o'chirilsa: bir tomonga, oxirgi aparatda tugaydi)</span><input type="checkbox" id="oEnd"></label>
   <label class="sw-row"><span>Avto masshtab (tezlik va manzilga qarab)</span><input type="checkbox" id="oAz"></label>
   <label class="sw-row"><span>Internetsiz xarita (Toshkent)</span><input type="checkbox" id="oMap"></label>
   <label class="sw-row"><span>Kamera ogohlantirishi (signal bilan)</span><input type="checkbox" id="oCam"></label>
@@ -644,39 +645,48 @@ function openState(t){const i=info(t),o=mins(i.open),c=mins(i.close);if(o==null&
  const d=new Date(),n=d.getHours()*60+d.getMinutes();const O=o??0,C=c??1440;
  const open=O<=C?(n>=O&&n<C):(n>=O||n<C);return{open,opens:i.open||'00:00',closes:i.close}}
 /* open-path TSP on a cost matrix: 0 = start, n-1 = finish; nearest neighbour + or-opt + 2-opt */
-function solvePath(C){const n=C.length;if(n<=2)return[];
- const left=new Set();for(let i=1;i<n-1;i++)left.add(i);const P=[0];let cur=0;
- while(left.size){let bi=-1,bd=Infinity;for(const i of left)if(C[cur][i]<bd){bd=C[cur][i];bi=i}P.push(bi);left.delete(bi);cur=bi}P.push(n-1);
- const m=P.length;let rounds=0,imp=true;
- while(imp&&rounds++<300){imp=false;
-  // or-opt: move a segment of 1..3 stops elsewhere
+/* ---------- order planning ----------
+   open path: start -> every stop -> money drop-off, as short as possible (road time + distance).
+   local search (or-opt + asymmetric 2-opt), then "kicks" (double bridge) to escape bad local minima, within a time budget.
+   then a cost-aware "don't pass by" rule: a stop very close to the current one is taken now if that costs at most ~1.5 min. */
+function pathCost(C,P){let s=0;for(let k=0;k<P.length-1;k++)s+=C[P[k]][P[k+1]];return s}
+function localSearch(C,P){const m=P.length;let rounds=0,imp=true;
+ while(imp&&rounds++<3000){imp=false;
   for(let L=1;L<=3&&!imp;L++)for(let i=1;i+L<m-1&&!imp;i++){const a=P[i-1],s0=P[i],s1=P[i+L-1],b=P[i+L];
    const rem=C[a][s0]+C[s1][b]-C[a][b];
    for(let j=0;j<m-1;j++){if(j>=i-1&&j<=i+L-1)continue;const x=P[j],y=P[j+1];const d=C[x][s0]+C[s1][y]-C[x][y]-rem;
     if(d<-1e-6){const seg=P.splice(i,L);const jj=j<i?j+1:j+1-L;P.splice(jj,0,...seg);imp=true;break}}}
   if(imp)continue;
-  // 2-opt with asymmetric costs
   const fw=[0],bw=[0];for(let k=0;k<m-1;k++){fw.push(fw[k]+C[P[k]][P[k+1]]);bw.push(bw[k]+C[P[k+1]][P[k]])}
   for(let i=1;i<m-2&&!imp;i++)for(let j=i+1;j<m-1&&!imp;j++){const a=P[i-1],b=P[j+1];
    const d=C[a][P[j]]+C[P[i]][b]+(bw[j]-bw[i])-C[a][P[i]]-C[P[j]][b]-(fw[j]-fw[i]);
    if(d<-1e-6){const r=P.slice(i,j+1).reverse();P.splice(i,j-i+1,...r);imp=true}}}
- return P.slice(1,-1)}
-/* never leave a close neighbour behind: from each stop, if an unvisited stop is within SWEEP m and nearer than the planned next one, go there first */
-const SWEEP=600;
-function sweep(start,ord){const r=[],left=ord.slice();let from=start;
- while(left.length){const dn=geo(from,left[0]);let bi=0,bd=dn;
-  const lim=Math.min(2000,Math.max(SWEEP,dn*0.5));
-  for(let i=1;i<left.length;i++){const d=geo(from,left[i]);if(d<=lim&&d<bd){bd=d;bi=i}}
-  from=left.splice(bi,1)[0];r.push(from)}
- /* a stop reached by a long jump (> 2 km) is moved next to its neighbours if that makes the day shorter */
- const P=[start,...r];for(let pass=0;pass<3;pass++){let mv=false;
-  for(let i=1;i<P.length;i++){if(geo(P[i-1],P[i])<=2000)continue;const x=P[i],nx=P[i+1];
-   const gain=geo(P[i-1],x)+(nx?geo(x,nx)-geo(P[i-1],nx):0);let bj=-1,bc=gain;
-   for(let j=0;j<P.length;j++){if(j===i||j===i-1)continue;const a=P[j],b=P[j+1];const c=geo(a,x)+(b?geo(x,b)-geo(a,b):0);if(c<bc-50){bc=c;bj=j}}
-   if(bj>=0){P.splice(i,1);P.splice(bj<i?bj+1:bj,0,x);mv=true}}if(!mv)break}
- return P.slice(1)}
+ return P}
+function solvePath(C,pts,ms=250){const n=C.length;if(n<=2)return[];
+ const left=new Set();for(let i=1;i<n-1;i++)left.add(i);let P=[0],cur=0;
+ while(left.size){let bi=-1,bd=Infinity;for(const i of left)if(C[cur][i]<bd){bd=C[cur][i];bi=i}P.push(bi);left.delete(bi);cur=bi}P.push(n-1);
+ localSearch(C,P);let best=P,bc=pathCost(C,P);const m=P.length;
+ if(m>=8){let seed=12345;const rnd=k=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%k};const t0=performance.now();
+  for(let it=0;it<3000&&performance.now()-t0<ms;it++){const c=[1+rnd(m-2),1+rnd(m-2),1+rnd(m-2)].sort((x,y)=>x-y);if(c[0]===c[1]||c[1]===c[2])continue;
+   const Q=best.slice(0,c[0]).concat(best.slice(c[1],c[2]),best.slice(c[0],c[1]),best.slice(c[2]));localSearch(C,Q);const qc=pathCost(C,Q);if(qc<bc-1e-6){best=Q;bc=qc}}}
+ if(pts)noSkip(C,pts,best);
+ return best.slice(1,-1)}
+/* don't leave a nearby group for "later": if stops close to where you are (<= SKIP_M) come later in the order,
+   take that run of up to 8 stops now when it adds at most SKIP_COST (about 2 minutes) to the day */
+const SKIP_M=1000,SKIP_COST=120;
+function noSkip(C,pts,P){for(let pass=0;pass<6;pass++){let mv=false;
+ for(let i=0;i<P.length-2&&!mv;i++){const a=P[i],nx=P[i+1],dn=geo(pts[a],pts[nx]);if(dn<=250)continue;
+  let best=null;
+  for(let j=i+2;j<P.length-1;j++){const d=geo(pts[a],pts[P[j]]);if(d>SKIP_M||d>=dn*0.8)continue;
+   for(let L=1;L<=8&&j+L<P.length;L++){const s0=P[j],s1=P[j+L-1];if(L>1&&geo(pts[s1],pts[s0])>SKIP_M)break;
+    const gain=C[P[j-1]][s0]+C[s1][P[j+L]]-C[P[j-1]][P[j+L]],ins=C[a][s0]+C[s1][nx]-C[a][nx],dl=ins-gain;
+    if(dl<=SKIP_COST&&(!best||L>best.L||(L===best.L&&dl<best.dl)))best={j,L,dl}}}
+  if(best){const seg=P.splice(best.j,best.L);P.splice(i+1,0,...seg);mv=true}}
+ if(!mv)break}return P}
 function localPlan(start,rest,F){if(!rest.length)return[];const pts=[start||rest[0],...rest,F];
- const C=pts.map(a=>pts.map(b=>geo(a,b)));return solvePath(C).map(i=>rest[i-1])}
+ const C=pts.map(a=>pts.map(b=>geo(a,b)*0.18));freeEnd(C);return solvePath(C,pts).map(i=>rest[i-1])}
+/* "end at the last terminal": the drop-off is not part of the order, so the route goes one way and does not loop back */
+function freeEnd(C){if(D&&D.endFree!==false){const n=C.length;for(let i=0;i<n;i++)C[i][n-1]=0}return C}
 async function tablePlan(start,rest,F){
  const pts=[start,...rest,F];await rtWait();if(pts.length>100&&!pts.every(rtIn))throw new Error('big');const q=pts.map(p=>p.lon.toFixed(6)+','+p.lat.toFixed(6)).join(';');
  const j=await fetchJSON(`${OSRM}/table/v1/driving/${q}?annotations=duration,distance`,{},20000);
@@ -684,7 +694,7 @@ async function tablePlan(start,rest,F){
  const n=pts.length,C=j.durations.map((r,i)=>r.map((v,k)=>{if(i===k)return 0;const ds=j.distances&&j.distances[i]?j.distances[i][k]:null;
   if(v==null)return geo(pts[i],pts[k])*0.3; return v+(ds!=null?ds/50:0)}));
  /* bad roads: penalise legs passing near a marked "no road" point is unknowable here; keep durations */
- return solvePath(C).map(i=>rest[i-1])}
+ freeEnd(C);return solvePath(C,pts).map(i=>rest[i-1])}
 /* ---------- offline router (lib/router.js in a worker, Tashkent OSM graph) ---------- */
 const DATA={graph:'data/graph-v1.bin.gz',names:'data/names-v1.json',map:'data/map-v1.bin'};
 /* ---------- offline vector map of Tashkent (data/map-v1.bin, drawn by lib/protomaps-leaflet.js) ---------- */
@@ -828,18 +838,18 @@ function tPop(t){const k=id(t),i=info(t),dn=D.done[k],sk=D.skip[k],ph=phoneOf(t)
 let pos=null,nav=null,arrived=null,mode='idle',rerouteAt=0,offCount=0,planning=false,lastSpoken='';
 const isLeft=t=>!D.done[id(t)]&&!D.skip[id(t)];
 function remaining(){return D.T.filter(isLeft)}
-let qCache=null,qKey='';
+let qCache=null,qKey='',replanOld=false;
 function queue(){ /* ordered remaining: plan order, open shops first, closed ones moved to the end */
  const rem=remaining();const key=(D.om||'')+'|'+(D.my||[]).length+'|'+(D.myFrom||'')+'|'+(D.pin||'')+'|'+Object.keys(D.done).length+'|'+Object.keys(D.skip).length+'|'+(D.plan||[]).join(',').length+'|'+Math.floor(Date.now()/60000)+'|'+(D.plan?'':pos?Math.round(pos.lat*500)+','+Math.round(pos.lon*500):'');
  if(qCache&&key===qKey)return qCache;
  let ord=[];if(D.om==='my'&&D.my&&D.my.length){ord=myOrder(rem)}else if(D.plan){D.plan.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));ord=ord.concat(miss);
-  if(D.planV!==2&&ord.length&&D.om!=='my'){const pin=D.pin&&ord.find(t=>id(t)===D.pin);let o2=sweep(pos||ord[0],ord);if(pin)o2=[pin,...o2.filter(t=>t!==pin)];ord=o2;D.plan=ord.map(id);D.planV=2;setTimeout(persist,0)}}else ord=sweep(pos||rem[0],localPlan(pos,rem,D.fin));
+  if(D.planV!==3&&ord.length&&D.om!=='my'&&!planning&&!replanOld){replanOld=true;setTimeout(()=>makePlan(true,'Tartib yangi usulda qayta tuzildi'),0)}}else ord=localPlan(pos,rem,D.fin);
  const op=ord.filter(t=>openState(t).open),cl=ord.filter(t=>!openState(t).open);
  qCache=op.concat(cl);qKey=key;return qCache}
 /* "my plan": the driver's own saved order; continues after the last terminal taken off-plan */
 function myOrder(rem){const my=D.my.filter(k=>byId(k));let i=D.myFrom?my.indexOf(D.myFrom):-1;const seq=i>=0?my.slice(i+1).concat(my.slice(0,i+1)):my;
  const ord=[];seq.forEach(k=>{const t=byId(k);if(t&&isLeft(t))ord.push(t)});const miss=rem.filter(t=>!ord.includes(t));
- const last=ord.length?ord[ord.length-1]:(pos||rem[0]);let tail=miss.length?sweep(last,localPlan(last,miss,D.fin)):[];
+ const last=ord.length?ord[ord.length-1]:(pos||rem[0]);let tail=miss.length?localPlan(last,miss,D.fin):[];
  let r=ord.concat(tail);if(D.pin){const pt=r.find(t=>id(t)===D.pin);if(pt)r=[pt,...r.filter(t=>t!==pt)]}return r}
 function target(){const q=queue();if(!q.length)return{fin:true,t:null,lat:D.fin.lat,lon:D.fin.lon};const t=q[0];return{t,lat:t.lat,lon:t.lon}}
 let sessReplan=false;
@@ -850,8 +860,8 @@ async function makePlan(force,msg){
  if(!force&&D.plan&&rem.every(t=>D.plan.includes(id(t))))return;
  planning=true;toast("Eng qisqa yo'nalish tuzilmoqda…");
  const st=pos||rem[0];
- try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=sweep(st,ord).map(id);D.planV=2;toast(msg||"Yo'nalish tuzildi")}
- catch(e){D.plan=sweep(st,localPlan(pos,rem,D.fin)).map(id);D.planV=2;toast("Internet sust: taxminiy yo'nalish tuzildi")}
+ try{let ord;try{ord=await tablePlan(st,rem,D.fin)}catch(e1){ord=await roadPlan(st,rem,D.fin)}D.plan=ord.map(id);D.planV=3;toast(msg||"Yo'nalish tuzildi")}
+ catch(e){D.plan=localPlan(pos,rem,D.fin).map(id);D.planV=3;toast("Internet sust: taxminiy yo'nalish tuzildi")}
  if(D.pin&&byId(D.pin)&&isLeft(byId(D.pin)))D.plan=[D.pin,...D.plan.filter(x=>x!==D.pin)];else delete D.pin;
  if(pos)D.planAt={lat:pos.lat,lon:pos.lon};planning=false;qCache=null;persist();refresh()}
 
@@ -982,12 +992,10 @@ function checkArrival(){
   const nt=info(tg.t).note;
   $('arr').innerHTML=`<b>Yetib keldingiz: kalit ${esc(tg.t.k)}</b>${tg.t.t?' · '+esc(tg.t.t):''}${nt?'<br>'+esc(nt):''}<br><span class="sm">${D.auto?'Pulni olib, joydan jilsangiz avtomatik "olindi" bo\'ladi.':'Pulni olgach "Olindi" ni bosing.'}</span>`;$('arr').classList.remove('hide');$('sheet').classList.remove('mini')}}
 function logEv(t,w){const k=id(t);D.log[k]=D.log[k]||{};if(w==='in'&&!D.log[k].in)D.log[k].in=Date.now();if(w==='out')D.log[k].out=Date.now();persist()}
-function collect(t,auto){const tg0=target(),off=!(tg0.t&&id(tg0.t)===id(t))&&remaining().length>1;
+function collect(t,auto){const tg0=target(),wasPin=D.pin===id(t),off=(!(tg0.t&&id(tg0.t)===id(t))||wasPin)&&remaining().length>1;
  if(D.om==='my'&&D.my&&D.my.length){if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);touchDay();D.done[id(t)]=true;logEv(t,'out');if(D.my.includes(id(t)))D.myFrom=id(t);arrived=null;qCache=null;persist();$('arr').classList.add('hide');
   toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();startNav();return}if(D.pin===id(t))delete D.pin;buzz(auto?[60,60,60]:40);touchDay();D.done[id(t)]=true;logEv(t,'out');arrived=null;qCache=null;persist();$('arr').classList.add('hide');
  toast((auto?'Avtomatik: ':'')+'kalit '+t.k+' olindi ✓');refresh();
- if(!off&&D.plan&&remaining().length){const rem=remaining(),rest=D.plan.map(byId).filter(x=>x&&isLeft(x));rem.forEach(x=>{if(!rest.includes(x))rest.push(x)});const pin=D.pin&&rest.find(x=>id(x)===D.pin);let o2=sweep(t,rest);if(pin)o2=[pin,...o2.filter(x=>x!==pin)];
-  const nk=o2.map(id);if(nk.join()!==rest.map(id).join()){D.plan=nk;D.planV=2;qCache=null;persist();refresh()}}
  if(off&&pos&&!planning){D.plan=(D.plan||[]).filter(x=>x!==id(t));makePlan(true,'Tartib shu joydan qayta tuzildi').then(()=>startNav())}else startNav()}
 
 /* ---------- UI ---------- */
@@ -1241,7 +1249,7 @@ $('bCtr').addEventListener('click',()=>{if(mode==='nav'&&rotOn&&look){azHold=0;l
   else{ovw=false;follow=true;enterRot()}return}
  follow=true;if(pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16));else toast('GPS hali topilmadi')});
 $('bList').addEventListener('click',()=>{renderList();$('pList').classList.remove('hide')});$('cList').addEventListener('click',()=>$('pList').classList.add('hide'));
-$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oAz').checked=D.az!==false;$('oMap').checked=D.omap!==false;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
+$('bSet').addEventListener('click',()=>{kmInfo();omShow();$('oAuto').checked=!!D.auto;$('oVoice').checked=!!D.voice;$('oAz').checked=D.az!==false;$('oEnd').checked=D.endFree===false;$('oMap').checked=D.omap!==false;$('oCam').checked=!!D.camWarn;$('finTxt').textContent='Pul topshirish joyi: '+D.fin.lat.toFixed(5)+', '+D.fin.lon.toFixed(5);$('rep').textContent=report();$('repTa').classList.add('hide');camInfo();applyTheme();showCloud();$('oLite').checked=applyLite();$('pSet').classList.remove('hide')});
 $('cSet').addEventListener('click',()=>$('pSet').classList.add('hide'));
 function sheetTo(dir){const sh=$('sheet'),nv=$('app').classList.contains('nav');
  if(dir==='down'){if(sh.classList.contains('full'))sh.classList.remove('full');else sh.classList.add('mini')}
@@ -1258,6 +1266,7 @@ const LK='marshrut-lite';function applyLite(){let on=false;try{on=localStorage.g
 $('oLite').addEventListener('change',e=>{try{localStorage.setItem(LK,e.target.checked?'1':'0')}catch(x){}applyLite()});
 $('oAuto').addEventListener('change',e=>{D.auto=e.target.checked;persist()});
 $('oMap').addEventListener('change',e=>{D.omap=e.target.checked;persist();omapApply();if(D.omap&&!OMAP)toast("Xarita hali yuklanmagan")});
+$('oEnd').addEventListener('change',e=>{D.endFree=!e.target.checked;persist();makePlan(true,D.endFree?"Tartib bir tomonga tuzildi":"Tartib pul topshirish joyida tugaydigan qilib tuzildi")});
 $('oAz').addEventListener('change',e=>{D.az=e.target.checked;azHold=0;persist()});
 $('oVoice').addEventListener('change',e=>{D.voice=e.target.checked;persist();if(D.voice)say('Ovoz yoqildi')});
 $('oCam').addEventListener('change',e=>{D.camWarn=e.target.checked;persist();if(D.camWarn){unlockAudio();beep(1)}});
